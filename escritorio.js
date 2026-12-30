@@ -357,18 +357,18 @@ rebotar($('#fondo'), BARRA);
 const hora = () => { $('#hora').textContent = new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }); };
 hora(); setInterval(hora, 5000);
 
-/* ---------- Inicio tipo BIOS: se escribe línea por línea, después el título. Se puede saltar. ---------- */
-const T_BIOS = 2400, T_TITULO = 1100;   // milisegundos
+/* ---------- Inicio tipo BIOS: se escribe línea por línea, después se rompe (rotura.js). Se puede saltar. ---------- */
+const T_BIOS = 2400;   // milisegundos
 function arrancar() {
   const caja = $('#arranque'), pre = $('#lineas'), hoy = new Date(), dos = n => String(n).padStart(2, '0');
   const dato = (k, v) => `${k.padEnd(20)}: ${v}`;
   const memoria = crear('span'), total = (navigator.deviceMemory || 0) * 1048576;
-  $('#titulo').textContent = TITULO;
+  $('#rotura').textContent = '';
   $('#fecha').textContent = `${dos(hoy.getDate())}/${dos(hoy.getMonth() + 1)}/${hoy.getFullYear()}-DAS-MERMAS-00`;
   $('#seguir').replaceChildren(...(matchMedia('(pointer:coarse)').matches
     ? ['Toca la ', crear('b', { textContent: 'PANTALLA' }), ' para continuar']
     : ['Pulsa ', crear('b', { textContent: 'F1' }), ' para continuar, ', crear('b', { textContent: 'DEL' }), ' para entrar']));
-  caja.classList.remove('titulo');
+  caja.classList.remove('roto');
   pre.replaceChildren();
   caja.hidden = false;
   const lineas = [
@@ -387,7 +387,7 @@ function arrancar() {
   const relojes = lineas.map((l, i) => setTimeout(() => pre.append(...[l].flat(), '\n'), quieto ? 0 : i * 70));
   // La memoria se cuenta de a poco, como en las máquinas viejas.
   if (total) for (let i = 1; i <= 10; i++) relojes.push(setTimeout(() => { memoria.textContent = `${total * i / 10 | 0}K${i === 10 ? ' OK' : ''}`; }, 450 + i * 90));
-  relojes.push(setTimeout(() => caja.classList.add('titulo'), T_BIOS));
+  relojes.push(setTimeout(() => romper(caja, $('#rotura'), quieto), T_BIOS));
   const entrar = () => {
     relojes.forEach(clearTimeout);
     caja.hidden = true;
@@ -395,7 +395,7 @@ function arrancar() {
     document.removeEventListener('keydown', tecla);
   };
   const tecla = e => { if (/^(F1|Delete)$/.test(e.key)) e.preventDefault(); entrar(); };
-  relojes.push(setTimeout(entrar, T_BIOS + T_TITULO));
+  relojes.push(setTimeout(entrar, T_BIOS + T_ROTURA));
   caja.onclick = entrar;
   document.addEventListener('keydown', tecla);
 }

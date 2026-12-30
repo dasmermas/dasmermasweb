@@ -4,7 +4,7 @@ const sonido = { apagado: false, contexto: null };
 try { sonido.apagado = localStorage.getItem('silencio') === '1'; } catch {}
 function silenciar(si) {
   sonido.apagado = si;
-  if (sonido.volumen) sonido.volumen.gain.value = si ? 0 : .35;
+  if (sonido.volumen) sonido.volumen.gain.value = si ? 0 : .2;
   document.querySelectorAll('audio,video').forEach(m => { m.muted = si; });
   try { localStorage.setItem('silencio', si ? '1' : '0'); } catch {}
 }
@@ -15,7 +15,7 @@ for (const gesto of ['pointerup', 'keydown']) addEventListener(gesto, async () =
   const a = sonido.contexto = new Audio();
   a.resume();
   sonido.volumen = a.createGain();
-  sonido.volumen.gain.value = sonido.apagado ? 0 : .35;
+  sonido.volumen.gain.value = sonido.apagado ? 0 : .2;
   sonido.volumen.connect(a.destination);
   sonido.golpe = await a.decodeAudioData(Uint8Array.from(atob(GOLPE), c => c.charCodeAt(0)).buffer);
 });
