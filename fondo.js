@@ -50,12 +50,30 @@ function rebotar(lienzo, altoBarra) {
     lienzo.style.width = ancho + 'px';
     pintar();
   }
+  // El cursor atrae un poco al logo cuando está cerca. Si queda quieto, el imán se apaga de a poco para que no se quede pegado.
+  const iman = { x: 0, y: 0, cuando: -1e9 }, ALCANCE = 420, FUERZA = 700;
+  addEventListener('pointermove', e => { if (e.pointerType !== 'touch') Object.assign(iman, { x: e.clientX, y: e.clientY, cuando: performance.now() }); });
+  document.documentElement.addEventListener('pointerleave', () => { iman.cuando = -1e9; });
   function mover(ahora) {
-    const paso = Math.min(50, ahora - (antes ?? ahora)) / 1000 * VELOCIDAD * Math.max(.6, innerWidth / 1280);
+    const s = Math.min(50, ahora - (antes ?? ahora)) / 1000, base = VELOCIDAD * Math.max(.6, innerWidth / 1280);
     antes = ahora;
+    const ix = iman.x - x - ancho / 2, iy = iman.y - y - alto / 2, lejos = Math.hypot(ix, iy);
+    const ganas = Math.max(0, Math.min(1, 2 - (performance.now() - iman.cuando) / 1500));
+    if (ganas && lejos > 20 && lejos < ALCANCE) {
+      const tiron = FUERZA * ganas * (1 - lejos / ALCANCE) * s;
+      dx += ix / lejos * tiron;
+      dy += iy / lejos * tiron;
+    }
+    // Después del tirón vuelve de a poco a su velocidad, y nunca queda yendo derecho de lado a lado.
+    const v = Math.hypot(dx, dy) || 1;
+    const meta = Math.min(base * 2.2, v + (base - v) * Math.min(1, s * 1.5));
+    dx *= meta / v;
+    dy *= meta / v;
+    if (!ganas && Math.abs(dx) < base * .35) dx += (dx < 0 ? -1 : 1) * base * s;
+    if (!ganas && Math.abs(dy) < base * .35) dy += (dy < 0 ? -1 : 1) * base * s;
     const maxX = Math.max(0, innerWidth - ancho), maxY = Math.max(0, innerHeight - altoBarra - alto);
-    x += dx * paso;
-    y += dy * paso;
+    x += dx * s;
+    y += dy * s;
     let toco = false;
     if (x <= 0 || x >= maxX) { dx = x <= 0 ? Math.abs(dx) : -Math.abs(dx); x = Math.max(0, Math.min(maxX, x)); toco = true; }
     if (y <= 0 || y >= maxY) { dy = y <= 0 ? Math.abs(dy) : -Math.abs(dy); y = Math.max(0, Math.min(maxY, y)); toco = true; }
@@ -66,8 +84,8 @@ function rebotar(lienzo, altoBarra) {
   dibujo.onload = () => {
     medir();
     const angulo = (30 + Math.random() * 20) * Math.PI / 180, signo = () => Math.random() < .5 ? -1 : 1;
-    dx = Math.cos(angulo) * signo();
-    dy = Math.sin(angulo) * signo();
+    dx = Math.cos(angulo) * signo() * VELOCIDAD;
+    dy = Math.sin(angulo) * signo() * VELOCIDAD;
     x = 1 + Math.random() * Math.max(0, innerWidth - ancho - 2);
     y = 1 + Math.random() * Math.max(0, innerHeight - altoBarra - alto - 2);
     addEventListener('resize', medir);

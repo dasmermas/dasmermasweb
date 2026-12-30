@@ -1,15 +1,13 @@
-// La rotura después de la BIOS: símbolos al azar que se ordenan hasta escribir DAS MERMAS 20 veces.
+// La rotura después de la BIOS: símbolos al azar que se ordenan hasta dejar escrito DAS MERMAS.
 const T_ROTURA = 1000;   // milisegundos: 500 de caos, 250 para ordenarse y 250 para leerlo
 function romper(caja, pre, calmo) {
-  const FRASE = 'DAS MERMAS', VECES = 20;
+  const FRASE = 'DAS MERMAS';
   const SIMBOLOS = '☺☻♥♦♣♠•◘○◙♂♀♪♫☼►◄↕‼¶§↨↑↓→←∟↔▲▼☺☻◘◙♥♦ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#%&?!*+=-(){}[]<>/\\|~^:;,."';
   const azar = n => Math.floor(Math.random() * n);
-  pre.style.fontSize = '';
-  const letra = Math.min(parseFloat(getComputedStyle(pre).fontSize), innerHeight / (VECES + 2));
-  pre.style.fontSize = letra + 'px';
+  const letra = parseFloat(getComputedStyle(pre).fontSize);
   const columnas = Math.ceil(innerWidth / (letra / 2)), filas = Math.ceil(innerHeight / letra);
-  const izquierda = Math.floor((innerWidth / (letra / 2) - FRASE.length) / 2), arriba = Math.floor((innerHeight / letra - VECES) / 2);
-  const final = (c, f) => (f >= arriba && f < arriba + VECES && FRASE[c - izquierda]) || ' ';
+  const izquierda = Math.floor((innerWidth / (letra / 2) - FRASE.length) / 2), arriba = Math.floor((innerHeight / letra - 1) / 2);
+  const final = (c, f) => (f === arriba && FRASE[c - izquierda]) || ' ';
   // Algunas columnas quedan casi vacías, como en una memoria de video rota.
   const hueco = Array.from({ length: columnas }, () => Math.random() < .16 ? .85 : .12);
   const turno = Array.from({ length: columnas * filas }, () => 500 + Math.random() * 250);   // cuándo se acomoda cada letra

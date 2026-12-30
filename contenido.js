@@ -7,6 +7,7 @@
 // url:     la dirección a la que lleva, solo para tipo 'enlace'
 // logo:    el icono de la página, solo para tipo 'enlace' (están en logos.js)
 // icono:   un icono distinto al que le toca por su tipo (los nombres están en iconos.js)
+// medida:  ancho y alto de la ventana, si hace falta otro tamaño
 // carpeta: el id de la carpeta donde se guarda. Sin carpeta, queda en el escritorio.
 //          Para guardar algo en la papelera, carpeta: 'merma'.
 //          Una carpeta también puede ir dentro de otra.
@@ -26,6 +27,10 @@ const CONTENIDO = [
   { id: 'ruidos', tipo: 'carpeta', nombre: 'Ruidos', icono: 'pez', carpeta: 'panol' },
   { id: 'comunidad', tipo: 'comunidad', nombre: 'Comunidad' },
   { id: 'buscaminas', tipo: 'buscaminas', nombre: 'Buscaminas' },
+  { id: 'apoyo', tipo: 'carpeta', nombre: 'Apoyo', icono: 'apoyo' },
+  // Cuando estén las tiendas: cambiar tipo a 'enlace' y poner url en lugar de texto y medida.
+  { id: 'cd', tipo: 'texto', nombre: 'CD físico', icono: 'discos', texto: 'Próximamente', medida: [240, 100], carpeta: 'apoyo' },
+  { id: 'remeras', tipo: 'texto', nombre: 'Remeras y más', icono: 'remera', texto: 'Próximamente', medida: [240, 100], carpeta: 'apoyo' },
   { id: 'enlaces', tipo: 'carpeta', nombre: 'Enlaces', icono: 'enlaces' },
   { id: 'soundcloud', tipo: 'enlace', nombre: 'SoundCloud', logo: 'soundcloud', url: 'https://soundcloud.com/dasmermas', carpeta: 'enlaces' },
   { id: 'bandcamp', tipo: 'enlace', nombre: 'Bandcamp', logo: 'bandcamp', url: 'https://dasmermas.bandcamp.com/', carpeta: 'enlaces' },
