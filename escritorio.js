@@ -45,7 +45,23 @@ const BARRA = 30 * U;
 const SISTEMA = [
   { id: 'merma', tipo: 'merma', nombre: 'Merma' }
 ];
-const obra = id => SISTEMA.find(o => o.id === id) || CONTENIDO.find(o => o.id === id);
+const OCULTAS = [   // se abren desde otra ventana, no están en el escritorio
+  { id: 'ayuda-buscaminas', tipo: 'texto', nombre: 'Ayuda del Buscaminas', icono: 'ayuda', medida: [330, 400], texto: `Hay 10 minas escondidas. Ganas cuando descubres todas las casillas que no tienen mina.
+
+Cada número dice cuántas minas hay en las casillas que lo rodean. Si no hay número, no hay ninguna cerca.
+
+EN LA COMPUTADORA
+Clic izquierdo: descubre la casilla.
+Clic derecho: pone o saca una bandera donde crees que hay una mina.
+
+EN EL CELULAR
+Un toque: descubre la casilla.
+Mantener el dedo apretado: pone o saca una bandera.
+
+ARRIBA
+A la izquierda, las minas que faltan marcar. A la derecha, los segundos. El sapo del medio empieza de nuevo. Si aparece la araña, perdiste. Si aparece la estrella, ganaste.` }
+];
+const obra = id => SISTEMA.find(o => o.id === id) || OCULTAS.find(o => o.id === id) || CONTENIDO.find(o => o.id === id);
 
 // Ancho par y sin medios píxeles, para que la letra pixelada no salga borrosa.
 function nitido(t) {
@@ -157,8 +173,8 @@ function abrir(id) {
   } else el.append(dentro);
   $('#ventanas').append(el);
   const n = abiertas.size, W = innerWidth, H = innerHeight - BARRA;
-  const [ancho, alto] = { texto: [360, 190], arte: [560, 560], cancion: [320, 130], comunidad: [300, 362], buscaminas: [244, 322] }[o.tipo] || [450, 395];
-  const w = Math.min(ancho * U, W - 8), h = Math.min(alto * U, H - 8);
+  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], cancion: [320, 130], comunidad: [300, 362], buscaminas: [244, 352] }[o.tipo] || [450, 395];
+  const w = Math.min(ancho * U, W - 8), h = Math.min(o.tipo === 'arte' ? w * .83 + 28 * U : alto * U, H - 8);   // la del dibujo sigue su forma
   el.style.width = w + 'px'; el.style.height = h + 'px';
   const poner = (x, y) => {
     el.style.left = Math.round(Math.max(80 - el.offsetWidth, Math.min(innerWidth - 80, x))) + 'px';
@@ -178,7 +194,7 @@ function cerrar(id) {
   v.limpiar?.();
   v.el.remove();
   abiertas.delete(id);
-  if (!SISTEMA.includes(v.obra) && v.obra.carpeta !== 'merma') {
+  if (!SISTEMA.includes(v.obra) && !OCULTAS.includes(v.obra) && v.obra.carpeta !== 'merma') {
     if (merma.includes(id)) merma.splice(merma.indexOf(id), 1);
     merma.unshift(id);
     repintarMerma();
@@ -220,26 +236,26 @@ const visores = {
     contar(c, l.length);
     c.replaceChildren(rejilla(l));
   },
-  buscaminas(o, c) { return buscaminas(c); },
+  buscaminas(o, c) { return buscaminas(c, () => abrir('ayuda-buscaminas')); },
   comunidad(o, c) {
     // Falta conectar el servicio de cuentas. Hasta entonces los campos quedan apagados: acá no se pide ni se guarda ninguna clave.
     const campo = (texto, type) => crear('label', {}, texto, crear('input', { type, className: 'campo' }));
     const grupo = (titulo, ...hijos) => crear('fieldset', { disabled: true }, crear('legend', { textContent: titulo }), ...hijos);
     c.classList.add('gris');
     c.replaceChildren(
-      parrafo('Un lugar para las personas socias de Das Mermas, con contenido exclusivo.'),
+      parrafo('Un lugar para las personas socias de Das Mermas.'),
       grupo('Entrar', campo('Usuario', 'text'), campo('Contraseña', 'password'), boton('Entrar')),
       grupo('Asociarme', campo('Mail', 'email'),
         crear('label', { className: 'tilde' }, crear('input', { type: 'checkbox' }), 'Quiero recibir novedades por mail'), boton('Asociarme')),
-      parrafo('Todavía no está abierta. Muy pronto.'));
+      parrafo('En construcción'));
   },
   cancion(o, c) {
-    const a = crear('audio', { src: o.archivo, controls: true, preload: 'metadata' });
+    const a = crear('audio', { src: o.archivo, controls: true, preload: 'metadata', muted: sonido.apagado });
     c.replaceChildren(parrafo(o.nombre), a);
     return () => a.pause();
   },
   video(o, c) {
-    const v = crear('video', { src: o.archivo, controls: true, playsInline: true, preload: 'metadata' });
+    const v = crear('video', { src: o.archivo, controls: true, playsInline: true, preload: 'metadata', muted: sonido.apagado });
     c.replaceChildren(v);
     return () => v.pause();
   },
@@ -325,6 +341,15 @@ document.addEventListener('keydown', e => {
   const v = [...abiertas.values()].find(v => v.el.classList.contains('frente'));
   if (v) cerrar(v.obra.id);
 });
+function pintarSonido() {
+  const b = $('#sonido');
+  b.innerHTML = chico(sonido.apagado ? 'silencio' : 'sonido');
+  b.title = sonido.apagado ? 'Activar el sonido' : 'Silenciar';
+  b.setAttribute('aria-label', b.title);
+}
+$('#sonido').onclick = () => { silenciar(!sonido.apagado); pintarSonido(); };
+pintarSonido();
+rebotar($('#fondo'), BARRA);
 const hora = () => { $('#hora').textContent = new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }); };
 hora(); setInterval(hora, 5000);
 
