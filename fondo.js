@@ -1,28 +1,31 @@
 // Fondo que rebota, como el de los DVD viejos, y el sonido general de la página.
-// A partir de la configuración de «dvd-Das Mermas.html»: misma velocidad, mismos colores, mismo pitido.
+// A partir de la configuración de «dvd-Das Mermas.html»: misma velocidad, mismos colores.
 const sonido = { apagado: false, contexto: null };
 try { sonido.apagado = localStorage.getItem('silencio') === '1'; } catch {}
 function silenciar(si) {
   sonido.apagado = si;
+  if (sonido.volumen) sonido.volumen.gain.value = si ? 0 : .35;
   document.querySelectorAll('audio,video').forEach(m => { m.muted = si; });
   try { localStorage.setItem('silencio', si ? '1' : '0'); } catch {}
 }
 // Los navegadores no dejan sonar nada hasta el primer clic o tecla.
-for (const gesto of ['pointerup', 'keydown']) addEventListener(gesto, () => {
+for (const gesto of ['pointerup', 'keydown']) addEventListener(gesto, async () => {
   const Audio = window.AudioContext || window.webkitAudioContext;
-  if (Audio) (sonido.contexto ||= new Audio()).resume();
-}, { once: true });
-function pitido() {
-  const a = sonido.contexto;
-  if (sonido.apagado || a?.state !== 'running') return;
-  const tono = a.createOscillator(), volumen = a.createGain(), t = a.currentTime;
-  tono.type = 'square';
-  tono.frequency.value = [220, 277, 330, 370, 440][Math.random() * 5 | 0];
-  volumen.gain.setValueAtTime(.02, t);
-  volumen.gain.exponentialRampToValueAtTime(.001, t + .12);
-  tono.connect(volumen).connect(a.destination);
-  tono.start(t);
-  tono.stop(t + .12);
+  if (!Audio || sonido.contexto) return;
+  const a = sonido.contexto = new Audio();
+  a.resume();
+  sonido.volumen = a.createGain();
+  sonido.volumen.gain.value = sonido.apagado ? 0 : .35;
+  sonido.volumen.connect(a.destination);
+  sonido.golpe = await a.decodeAudioData(Uint8Array.from(atob(GOLPE), c => c.charCodeAt(0)).buffer);
+});
+function golpear() {
+  // Ni silenciado, ni mientras el escritorio está tapado por el inicio o por el final del Buscaminas.
+  if (sonido.apagado || !sonido.golpe || document.querySelector('#arranque:not([hidden]),#final')) return;
+  const s = sonido.contexto.createBufferSource();
+  s.buffer = sonido.golpe;
+  s.connect(sonido.volumen);
+  s.start();
 }
 
 function rebotar(lienzo, altoBarra) {
@@ -33,10 +36,8 @@ function rebotar(lienzo, altoBarra) {
   function pintar() {
     color = COLORES.filter(c => c !== color)[Math.random() * (COLORES.length - 1) | 0];
     pincel.globalCompositeOperation = 'copy';
-    pincel.globalAlpha = 1;
     pincel.drawImage(dibujo, 0, 0, lienzo.width, lienzo.height);
-    pincel.globalCompositeOperation = 'source-atop';
-    pincel.globalAlpha = .4;
+    pincel.globalCompositeOperation = 'source-in';
     pincel.fillStyle = color;
     pincel.fillRect(0, 0, lienzo.width, lienzo.height);
   }
@@ -58,7 +59,7 @@ function rebotar(lienzo, altoBarra) {
     let toco = false;
     if (x <= 0 || x >= maxX) { dx = x <= 0 ? Math.abs(dx) : -Math.abs(dx); x = Math.max(0, Math.min(maxX, x)); toco = true; }
     if (y <= 0 || y >= maxY) { dy = y <= 0 ? Math.abs(dy) : -Math.abs(dy); y = Math.max(0, Math.min(maxY, y)); toco = true; }
-    if (toco) { pintar(); pitido(); }
+    if (toco) { pintar(); golpear(); }
     lienzo.style.transform = `translate(${x}px,${y}px)`;
     if (!matchMedia('(prefers-reduced-motion:reduce)').matches) requestAnimationFrame(mover);
   }

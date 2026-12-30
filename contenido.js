@@ -26,7 +26,7 @@ const CONTENIDO = [
   { id: 'ruidos', tipo: 'carpeta', nombre: 'Ruidos', icono: 'pez', carpeta: 'panol' },
   { id: 'comunidad', tipo: 'comunidad', nombre: 'Comunidad' },
   { id: 'buscaminas', tipo: 'buscaminas', nombre: 'Buscaminas' },
-  { id: 'enlaces', tipo: 'carpeta', nombre: 'Enlaces' },
+  { id: 'enlaces', tipo: 'carpeta', nombre: 'Enlaces', icono: 'enlaces' },
   { id: 'soundcloud', tipo: 'enlace', nombre: 'SoundCloud', logo: 'soundcloud', url: 'https://soundcloud.com/dasmermas', carpeta: 'enlaces' },
   { id: 'bandcamp', tipo: 'enlace', nombre: 'Bandcamp', logo: 'bandcamp', url: 'https://dasmermas.bandcamp.com/', carpeta: 'enlaces' },
   { id: 'instagram', tipo: 'enlace', nombre: 'Instagram', logo: 'instagram', url: 'https://www.instagram.com/dasmermas/', carpeta: 'enlaces' },

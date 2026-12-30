@@ -1,6 +1,6 @@
 // Buscaminas, a partir del html original de Das Mermas. Se dibuja dentro de la ventana que recibe.
 // Ratón: izquierdo descubre, derecho pone bandera. Dedo: un toque descubre, mantener apretado pone bandera.
-function buscaminas(caja, abrirAyuda) {
+function buscaminas(caja, abrirAyuda, alGanar) {
   const FILAS = 9, COLUMNAS = 9, MINAS = 10;
   let tablero, fin, banderas, descubiertas, reloj, segundos, primero;
 
@@ -102,6 +102,7 @@ function buscaminas(caja, abrirAyuda) {
       if (x.mina && !gano && !x.bandera) { x.el.classList.add('vista'); x.el.innerHTML = chico('buscaminas'); }
       else if (!x.mina && x.bandera) x.el.textContent = '❌';   // bandera equivocada
     }
+    if (gano) alGanar();
   }
 
   empezar();

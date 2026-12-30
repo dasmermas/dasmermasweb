@@ -46,9 +46,7 @@ const SISTEMA = [
   { id: 'merma', tipo: 'merma', nombre: 'Merma' }
 ];
 const OCULTAS = [   // se abren desde otra ventana, no están en el escritorio
-  { id: 'ayuda-buscaminas', tipo: 'texto', nombre: 'Ayuda del Buscaminas', icono: 'ayuda', medida: [330, 400], texto: `Hay 10 minas escondidas. Ganas cuando descubres todas las casillas que no tienen mina.
-
-Cada número dice cuántas minas hay en las casillas que lo rodean. Si no hay número, no hay ninguna cerca.
+  { id: 'ayuda-buscaminas', tipo: 'texto', nombre: 'Ayuda del Buscaminas', icono: 'ayuda', medida: [330, 330], texto: `Ya sabes jugar, es el buscaminas. Ojo cuando ganás.
 
 EN LA COMPUTADORA
 Clic izquierdo: descubre la casilla.
@@ -236,7 +234,7 @@ const visores = {
     contar(c, l.length);
     c.replaceChildren(rejilla(l));
   },
-  buscaminas(o, c) { return buscaminas(c, () => abrir('ayuda-buscaminas')); },
+  buscaminas(o, c) { return buscaminas(c, () => abrir('ayuda-buscaminas'), () => festejar(abiertas.get(o.id).el, reiniciar)); },
   comunidad(o, c) {
     // Falta conectar el servicio de cuentas. Hasta entonces los campos quedan apagados: acá no se pide ni se guarda ninguna clave.
     const campo = (texto, type) => crear('label', {}, texto, crear('input', { type, className: 'campo' }));
@@ -272,6 +270,12 @@ const visores = {
 };
 
 /* ---------- Escritorio, menú y barra ---------- */
+function reiniciar() {
+  cerrarMenu();
+  [...abiertas.keys()].forEach(cerrar);
+  merma.length = 0;
+  arrancar();
+}
 function cerrarMenu() {
   $('#menu').hidden = true;
   $('#inicio').className = 'alto';
@@ -287,7 +291,7 @@ $('#inicio').onclick = () => {
 const enEscritorio = [...SISTEMA, ...CONTENIDO.filter(o => !o.carpeta)];
 const opcion = (dibujo, texto, onclick) => { const b = crear('button', { innerHTML: chico(dibujo), onclick }); b.append(texto); return b; };
 $('#menu').append(...enEscritorio.map(o => opcion(o.icono || o.tipo, o.nombre, () => abrir(o.id))),
-  crear('hr'), opcion('reiniciar', 'Reiniciar', () => { cerrarMenu(); [...abiertas.keys()].forEach(cerrar); merma.length = 0; arrancar(); }));
+  crear('hr'), opcion('reiniciar', 'Reiniciar', reiniciar));
 /* Los iconos se sueltan en una grilla invisible. Si el lugar está ocupado, van al libre más cercano.
    Cada visitante conserva su propio orden en su navegador. */
 const CELDA = 68 * U, MARGEN = [1 * U, 8 * U];
@@ -336,7 +340,7 @@ document.addEventListener('pointerdown', e => {
   if (!e.target.closest('#menu,#inicio')) cerrarMenu();
 });
 document.addEventListener('keydown', e => {
-  if (e.key !== 'Escape' || !$('#arranque').hidden) return;
+  if (e.key !== 'Escape' || !$('#arranque').hidden || $('#final')) return;
   if (!$('#menu').hidden) return cerrarMenu();
   const v = [...abiertas.values()].find(v => v.el.classList.contains('frente'));
   if (v) cerrar(v.obra.id);
