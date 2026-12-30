@@ -55,7 +55,7 @@ function nitido(t) {
 }
 document.fonts.ready.then(() => document.querySelectorAll('.icono span').forEach(nitido));
 function icono(o) {
-  const b = crear(o.url ? 'a' : 'button', { className: 'icono', innerHTML: grande(o.tipo), title: o.nombre });
+  const b = crear(o.url ? 'a' : 'button', { className: 'icono', innerHTML: o.logo ? logo(o.logo) : grande(o.tipo), title: o.nombre });
   b.append(crear('span', { textContent: o.nombre }));
   if (o.url) {
     // Un enlace abre su página en otra pestaña con un solo clic; el segundo de un doble clic no cuenta.
@@ -125,6 +125,8 @@ function pintarBarra(frente) {
   }));
 }
 
+// La ruta completa, con las carpetas que la contienen: /c/Pañol/Discos/
+const ruta = o => `${o.carpeta ? ruta(obra(o.carpeta)) : '/c/'}${o.nombre}/`;
 const signo = d => `<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hidden="true"><path d="${d}"/></svg>`;
 function abrir(id) {
   const o = obra(id);
@@ -149,7 +151,7 @@ function abrir(id) {
   el.append(cab);
   if (o.tipo === 'carpeta' || o.tipo === 'merma') {
     el.classList.add('explorador');
-    el.append(crear('div', { className: 'ruta', textContent: `/c/${o.nombre}/` }), dentro, crear('footer', {}, crear('div'), crear('div', { className: 'cuenta' })));
+    el.append(crear('div', { className: 'ruta', textContent: ruta(o) }), dentro, crear('footer', {}, crear('div'), crear('div', { className: 'cuenta' })));
   } else el.append(dentro);
   $('#ventanas').append(el);
   const n = abiertas.size, W = innerWidth, H = innerHeight - BARRA;

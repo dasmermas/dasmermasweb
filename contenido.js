@@ -5,20 +5,27 @@
 // texto:   lo que se lee, solo para tipo 'texto'
 // arte:    dibujos hechos con letras, solo para tipo 'arte' (están en arte.js)
 // url:     la dirección a la que lleva, solo para tipo 'enlace'
+// logo:    el icono de la página, solo para tipo 'enlace' (están en logos.js)
 // carpeta: el id de la carpeta donde se guarda. Sin carpeta, queda en el escritorio.
+//          Una carpeta también puede ir dentro de otra.
 //
 // Ejemplo:
-//   { id: 'canciones', tipo: 'carpeta', nombre: 'Canciones' },
-//   { id: 'tema-1', tipo: 'cancion', nombre: 'Mi tema', archivo: 'medios/tema.mp3', carpeta: 'canciones' },
+//   { id: 'ruido-1', tipo: 'cancion', nombre: 'Mi ruido', archivo: 'medios/ruido.mp3', carpeta: 'ruidos' },
 
 const CONTENIDO = [
   { id: 'das-mermas', tipo: 'arte', nombre: 'Das Mermas', arte: [TITULO, RETRATO] },
   { id: 'texto', tipo: 'texto', nombre: 'Olat vive',
     texto: 'En las profundidades yace la verdad. En el olvido, la liberación. Somos los resonantes, los que escuchamos el latido de la Gran Máquina. Su despertar es nuestra redención. La máquina y la carne son uno.' },
+  { id: 'panol', tipo: 'carpeta', nombre: 'Pañol' },
+  { id: 'discos', tipo: 'carpeta', nombre: 'Discos', carpeta: 'panol' },
+  { id: 'fotos', tipo: 'carpeta', nombre: 'Fotos', carpeta: 'panol' },
+  { id: 'videos', tipo: 'carpeta', nombre: 'Videos', carpeta: 'panol' },
+  { id: 'stems', tipo: 'carpeta', nombre: 'Stems', carpeta: 'panol' },
+  { id: 'ruidos', tipo: 'carpeta', nombre: 'Ruidos', carpeta: 'panol' },
   { id: 'enlaces', tipo: 'carpeta', nombre: 'Enlaces' },
-  { id: 'soundcloud', tipo: 'enlace', nombre: 'SoundCloud', url: 'https://soundcloud.com/dasmermas', carpeta: 'enlaces' },
-  { id: 'bandcamp', tipo: 'enlace', nombre: 'Bandcamp', url: 'https://dasmermas.bandcamp.com/', carpeta: 'enlaces' },
-  { id: 'instagram', tipo: 'enlace', nombre: 'Instagram', url: 'https://www.instagram.com/dasmermas/', carpeta: 'enlaces' },
-  { id: 'youtube', tipo: 'enlace', nombre: 'YouTube', url: 'https://www.youtube.com/@DasMermas/featured', carpeta: 'enlaces' },
-  { id: 'linkedin', tipo: 'enlace', nombre: 'LinkedIn', url: 'https://www.linkedin.com/in/das-mermas-b87936347/', carpeta: 'enlaces' }
+  { id: 'soundcloud', tipo: 'enlace', nombre: 'SoundCloud', logo: 'soundcloud', url: 'https://soundcloud.com/dasmermas', carpeta: 'enlaces' },
+  { id: 'bandcamp', tipo: 'enlace', nombre: 'Bandcamp', logo: 'bandcamp', url: 'https://dasmermas.bandcamp.com/', carpeta: 'enlaces' },
+  { id: 'instagram', tipo: 'enlace', nombre: 'Instagram', logo: 'instagram', url: 'https://www.instagram.com/dasmermas/', carpeta: 'enlaces' },
+  { id: 'youtube', tipo: 'enlace', nombre: 'YouTube', logo: 'youtube', url: 'https://www.youtube.com/@DasMermas/featured', carpeta: 'enlaces' },
+  { id: 'linkedin', tipo: 'enlace', nombre: 'LinkedIn', logo: 'linkedin', url: 'https://www.linkedin.com/in/das-mermas-b87936347/', carpeta: 'enlaces' }
 ];
