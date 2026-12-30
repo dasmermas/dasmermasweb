@@ -30,7 +30,7 @@ const CONTENIDO = [
   { id: 'apoyo', tipo: 'carpeta', nombre: 'Apoyo', icono: 'apoyo' },
   // Cuando estén las tiendas: cambiar tipo a 'enlace' y poner url en lugar de texto y medida.
   { id: 'cd', tipo: 'texto', nombre: 'CD físico', icono: 'discos', texto: 'Próximamente', medida: [240, 100], carpeta: 'apoyo' },
-  { id: 'remeras', tipo: 'texto', nombre: 'Remeras y más', icono: 'remera', texto: 'Próximamente', medida: [240, 100], carpeta: 'apoyo' },
+  { id: 'remeras', tipo: 'texto', nombre: 'Remeras y más', icono: 'valija', texto: 'Próximamente', medida: [240, 100], carpeta: 'apoyo' },
   { id: 'enlaces', tipo: 'carpeta', nombre: 'Enlaces', icono: 'enlaces' },
   { id: 'soundcloud', tipo: 'enlace', nombre: 'SoundCloud', logo: 'soundcloud', url: 'https://soundcloud.com/dasmermas', carpeta: 'enlaces' },
   { id: 'bandcamp', tipo: 'enlace', nombre: 'Bandcamp', logo: 'bandcamp', url: 'https://dasmermas.bandcamp.com/', carpeta: 'enlaces' },

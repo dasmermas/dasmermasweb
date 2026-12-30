@@ -363,7 +363,6 @@ function arrancar() {
   const caja = $('#arranque'), pre = $('#lineas'), hoy = new Date(), dos = n => String(n).padStart(2, '0');
   const dato = (k, v) => `${k.padEnd(20)}: ${v}`;
   const memoria = crear('span'), total = (navigator.deviceMemory || 0) * 1048576;
-  $('#rotura').textContent = '';
   $('#fecha').textContent = `${dos(hoy.getDate())}/${dos(hoy.getMonth() + 1)}/${hoy.getFullYear()}-DAS-MERMAS-00`;
   $('#seguir').replaceChildren(...(matchMedia('(pointer:coarse)').matches
     ? ['Toca la ', crear('b', { textContent: 'PANTALLA' }), ' para continuar']
@@ -387,7 +386,7 @@ function arrancar() {
   const relojes = lineas.map((l, i) => setTimeout(() => pre.append(...[l].flat(), '\n'), quieto ? 0 : i * 70));
   // La memoria se cuenta de a poco, como en las máquinas viejas.
   if (total) for (let i = 1; i <= 10; i++) relojes.push(setTimeout(() => { memoria.textContent = `${total * i / 10 | 0}K${i === 10 ? ' OK' : ''}`; }, 450 + i * 90));
-  relojes.push(setTimeout(() => romper(caja, $('#rotura'), quieto), T_BIOS));
+  relojes.push(setTimeout(() => romper(caja, quieto), T_BIOS));
   const entrar = () => {
     relojes.forEach(clearTimeout);
     caja.hidden = true;

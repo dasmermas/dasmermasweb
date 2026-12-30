@@ -82,8 +82,7 @@ img{image-rendering:pixelated}
 #emblema{position:absolute;right:1.6rem;top:1.2rem;width:13.6rem}
 #emblema text{font:italic 22px 'Brush Script MT','Segoe Script','Snell Roundhand',cursive}
 #pie{position:absolute;left:1.2rem;bottom:1rem}
-#rotura{position:absolute;inset:0;overflow:hidden}
-.roto>:not(#rotura){display:none}
+.roto #emblema{display:none}
 @media(max-width:600px){.v{resize:none}}
 @media(max-width:600px){#emblema{top:auto;bottom:1.4rem;right:1.2rem;width:9rem}}
 .icono{text-decoration:none}
