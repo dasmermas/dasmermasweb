@@ -56,7 +56,7 @@ function nitido(t) {
 }
 document.fonts.ready.then(() => document.querySelectorAll('.icono span').forEach(nitido));
 function icono(o) {
-  const b = crear(o.url ? 'a' : 'button', { className: 'icono', innerHTML: o.logo ? logo(o.logo) : grande(o.tipo), title: o.nombre });
+  const b = crear(o.url ? 'a' : 'button', { className: 'icono', innerHTML: o.logo ? logo(o.logo) : grande(o.icono || o.tipo), title: o.nombre });
   b.append(crear('span', { textContent: o.nombre }));
   if (o.url) {
     // Un enlace abre su página en otra pestaña con un solo clic; el segundo de un doble clic no cuenta.
@@ -120,7 +120,7 @@ function pintarBarra(frente) {
   $('#abiertas').replaceChildren(...[...abiertas.values()].map(({ obra: o, el }) => {
     const activa = o.id === frente;
     el.classList.toggle('frente', activa);
-    const b = crear('button', { className: activa ? 'hundido' : 'alto', innerHTML: chico(o.tipo), title: o.nombre,
+    const b = crear('button', { className: activa ? 'hundido' : 'alto', innerHTML: chico(o.icono || o.tipo), title: o.nombre,
       onclick: () => { if (activa) return minimizar(o.id); alFrente(o.id); el.focus({ preventScroll: true }); } });
     b.append(crear('span', { textContent: o.nombre }));
     return b;
@@ -141,7 +141,7 @@ function abrir(id) {
     return b;
   };
   const el = crear('section', { className: 'v alto', tabIndex: -1 }), dentro = crear('div', { className: 'dentro' });
-  const cab = crear('header', { innerHTML: chico(o.tipo) });
+  const cab = crear('header', { innerHTML: chico(o.icono || o.tipo) });
   const agrandar = () => el.classList.toggle('llena');
   cab.append(crear('h2', { textContent: o.nombre }),
     mando('Minimizar', 'M0 6h6v2H0z', () => minimizar(id)),
@@ -157,7 +157,7 @@ function abrir(id) {
   } else el.append(dentro);
   $('#ventanas').append(el);
   const n = abiertas.size, W = innerWidth, H = innerHeight - BARRA;
-  const [ancho, alto] = { texto: [360, 190], arte: [560, 560], cancion: [320, 130] }[o.tipo] || [450, 395];
+  const [ancho, alto] = { texto: [360, 190], arte: [560, 560], cancion: [320, 130], comunidad: [300, 362], buscaminas: [244, 322] }[o.tipo] || [450, 395];
   const w = Math.min(ancho * U, W - 8), h = Math.min(alto * U, H - 8);
   el.style.width = w + 'px'; el.style.height = h + 'px';
   const poner = (x, y) => {
@@ -220,6 +220,19 @@ const visores = {
     contar(c, l.length);
     c.replaceChildren(rejilla(l));
   },
+  buscaminas(o, c) { return buscaminas(c); },
+  comunidad(o, c) {
+    // Falta conectar el servicio de cuentas. Hasta entonces los campos quedan apagados: acá no se pide ni se guarda ninguna clave.
+    const campo = (texto, type) => crear('label', {}, texto, crear('input', { type, className: 'campo' }));
+    const grupo = (titulo, ...hijos) => crear('fieldset', { disabled: true }, crear('legend', { textContent: titulo }), ...hijos);
+    c.classList.add('gris');
+    c.replaceChildren(
+      parrafo('Un lugar para las personas socias de Das Mermas, con contenido exclusivo.'),
+      grupo('Entrar', campo('Usuario', 'text'), campo('Contraseña', 'password'), boton('Entrar')),
+      grupo('Asociarme', campo('Mail', 'email'),
+        crear('label', { className: 'tilde' }, crear('input', { type: 'checkbox' }), 'Quiero recibir novedades por mail'), boton('Asociarme')),
+      parrafo('Todavía no está abierta. Muy pronto.'));
+  },
   cancion(o, c) {
     const a = crear('audio', { src: o.archivo, controls: true, preload: 'metadata' });
     c.replaceChildren(parrafo(o.nombre), a);
@@ -257,7 +270,7 @@ $('#inicio').onclick = () => {
 };
 const enEscritorio = [...SISTEMA, ...CONTENIDO.filter(o => !o.carpeta)];
 const opcion = (dibujo, texto, onclick) => { const b = crear('button', { innerHTML: chico(dibujo), onclick }); b.append(texto); return b; };
-$('#menu').append(...enEscritorio.map(o => opcion(o.tipo, o.nombre, () => abrir(o.id))),
+$('#menu').append(...enEscritorio.map(o => opcion(o.icono || o.tipo, o.nombre, () => abrir(o.id))),
   crear('hr'), opcion('reiniciar', 'Reiniciar', () => { cerrarMenu(); [...abiertas.keys()].forEach(cerrar); merma.length = 0; arrancar(); }));
 /* Los iconos se sueltan en una grilla invisible. Si el lugar está ocupado, van al libre más cercano.
    Cada visitante conserva su propio orden en su navegador. */

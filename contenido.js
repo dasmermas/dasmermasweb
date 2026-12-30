@@ -1,11 +1,12 @@
 // AQUÍ VAN TUS OBRAS. Es el único archivo que hay que tocar para sumar cosas.
 //
-// tipo:    'cancion' | 'video' | 'foto' | 'texto' | 'carpeta' | 'arte' | 'enlace'
+// tipo:    'cancion' | 'video' | 'foto' | 'texto' | 'carpeta' | 'arte' | 'enlace' | 'comunidad' | 'buscaminas'
 // archivo: dónde está el archivo (mp3 para canciones, mp4 para videos, jpg o png para fotos)
 // texto:   lo que se lee, solo para tipo 'texto'
 // arte:    dibujos hechos con letras, solo para tipo 'arte' (están en arte.js)
 // url:     la dirección a la que lleva, solo para tipo 'enlace'
 // logo:    el icono de la página, solo para tipo 'enlace' (están en logos.js)
+// icono:   un icono distinto al que le toca por su tipo (los nombres están en iconos.js)
 // carpeta: el id de la carpeta donde se guarda. Sin carpeta, queda en el escritorio.
 //          Para guardar algo en la papelera, carpeta: 'merma'.
 //          Una carpeta también puede ir dentro de otra.
@@ -14,15 +15,17 @@
 //   { id: 'ruido-1', tipo: 'cancion', nombre: 'Mi ruido', archivo: 'medios/ruido.mp3', carpeta: 'ruidos' },
 
 const CONTENIDO = [
-  { id: 'das-mermas', tipo: 'arte', nombre: 'Das Mermas', arte: [RETRATO] },
+  { id: 'das-mermas', tipo: 'arte', nombre: 'Das Mermas', icono: 'ventana', arte: [RETRATO] },
   { id: 'texto', tipo: 'texto', nombre: 'Olat vive', carpeta: 'merma',
     texto: 'En las profundidades yace la verdad. En el olvido, la liberación. Somos los resonantes, los que escuchamos el latido de la Gran Máquina. Su despertar es nuestra redención. La máquina y la carne son uno.' },
   { id: 'panol', tipo: 'carpeta', nombre: 'Pañol' },
-  { id: 'discos', tipo: 'carpeta', nombre: 'Discos', carpeta: 'panol' },
-  { id: 'fotos', tipo: 'carpeta', nombre: 'Fotos', carpeta: 'panol' },
-  { id: 'videos', tipo: 'carpeta', nombre: 'Videos', carpeta: 'panol' },
-  { id: 'stems', tipo: 'carpeta', nombre: 'Stems', carpeta: 'panol' },
-  { id: 'ruidos', tipo: 'carpeta', nombre: 'Ruidos', carpeta: 'panol' },
+  { id: 'discos', tipo: 'carpeta', nombre: 'Discos', icono: 'tostadora', carpeta: 'panol' },
+  { id: 'fotos', tipo: 'carpeta', nombre: 'Fotos', icono: 'ostra', carpeta: 'panol' },
+  { id: 'videos', tipo: 'carpeta', nombre: 'Videos', icono: 'fogata', carpeta: 'panol' },
+  { id: 'stems', tipo: 'carpeta', nombre: 'Stems', icono: 'molecula', carpeta: 'panol' },
+  { id: 'ruidos', tipo: 'carpeta', nombre: 'Ruidos', icono: 'pez', carpeta: 'panol' },
+  { id: 'comunidad', tipo: 'comunidad', nombre: 'Comunidad' },
+  { id: 'buscaminas', tipo: 'buscaminas', nombre: 'Buscaminas' },
   { id: 'enlaces', tipo: 'carpeta', nombre: 'Enlaces' },
   { id: 'soundcloud', tipo: 'enlace', nombre: 'SoundCloud', logo: 'soundcloud', url: 'https://soundcloud.com/dasmermas', carpeta: 'enlaces' },
   { id: 'bandcamp', tipo: 'enlace', nombre: 'Bandcamp', logo: 'bandcamp', url: 'https://dasmermas.bandcamp.com/', carpeta: 'enlaces' },
