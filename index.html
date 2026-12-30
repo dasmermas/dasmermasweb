@@ -1,113 +1,17 @@
 <!DOCTYPE html>
-<html>
-<head>
-	<title>Olat vive</title>
-	    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<link rel="stylesheet" href="https://use.typekit.net/qnx6opg.css">
-</head>
-
-<style>
-        body {
-            font-family: courier;
-			background-color: black;
-  			color: white;
-            font-size: 12px;
-            margin: 20px;
-	grid-template-columns: ; repeat(1, 1fr)
-            display: grid;
-            gap: 0px;
-</style>
-
+<html lang="es"><head><meta charset="utf-8">
+<title>Das Mermas</title>
+<meta name="claude:search" content="Escritorio web retro para un proyecto artístico audiovisual: Das Mermas. Reúne su dibujo hecho con letras, un texto y los enlaces a su música y redes. Al entrar, una pantalla negra de arranque dice desde qué dispositivo, sistema y navegador se visita; después aparece un escritorio negro con iconos de píxeles, ventanas grises con título de magenta a cian que se mueven y barra de tareas. También: web desktop, sistema operativo falso, estética de los noventa.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preload" href="letra.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="terminal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="estilo.css"></head>
 <body>
-
-
-
-<div style="text-align: center;">
-
-	<br>
-	<br>
-	<br>
-	<br>
-		<br>
-		<br>
-		<br>
-	
-<h3>
-
-
-<pre>
-
-	            ___              
--_____     -   -_,   -_-/    
-  ' | -,  (  ~/||   (_ /     
- /| |  |` (  / ||  (_ --_    
- || |==||  \/==||    --_ )   
-~|| |  |,  /_ _||   _/  ))   
- ~-____,  (  - \\, (_-_-     
-(                            
-                             
-                             
-  /\\,/\\,   ,- _~, -__ /\   
- /| || ||   (' /| /   || \,  
- || || ||  ((  ||/=  /|| /   
- ||=|= ||  ((  ||    \||/-   
-~|| || ||   ( / |     ||  \  
- |, \\,\\,   -____- _---_-|, 
-_-                           
-                             
-             ___             
-  /\\,/\\,  -   -_,   -_-/   
- /| || ||  (  ~/||   (_ /    
- || || ||  (  / ||  (_ --_   
- ||=|= ||   \/==||    --_ )  
-~|| || ||   /_ _||   _/  ))  
- |, \\,\\, (  - \\, (_-_-    
-_-                           
-                             
-	
-</pre>
-
-</h1>
-	<br>
-
-	En las profundidades yace la verdad. En el olvido, la liberación. Somos los resonantes, los que escuchamos el latido de la Gran Máquina. Su despertar es nuestra redención. La máquina y la carne son uno.
-	
-	<br>
-	<br>
-
-        <a href="https://soundcloud.com/dasmermas" target="_blank">Soundcloud</a><br>
-
-        <a href="https://dasmermas.bandcamp.com/" target="_blank">Bandcamp</a><br>
-	
-        <a href="https://www.instagram.com/dasmermas/" target="_blank">Instagram</a><br>
-       
-		<a href="https://www.youtube.com/@DasMermas/featured" target="_blank">Youtube</a><br>
-
-        <a href="https://www.linkedin.com/in/das-mermas-b87936347/" target="_blank">LinkedIn</a><br>
-
-
-<br>
-	<br>
-	<br>
-    </div>
-
-
-</div>
-
-
-</body>
-</html>
-
-
-
-
-
-
-
-
-
-
-
-
-
+<h1 class="oculto">Das Mermas</h1>
+<main id="iconos" aria-label="Escritorio"></main>
+<div id="ventanas"></div>
+<nav id="menu" class="alto" hidden aria-label="Inicio"></nav>
+<footer id="barra" class="alto"><button id="inicio" class="alto" aria-expanded="false" aria-controls="menu"></button><div id="abiertas"></div><time id="hora"></time></footer>
+<div id="arranque" role="status"><div id="logo"></div><pre id="lineas"></pre><p id="saltar">Toca la pantalla o pulsa una tecla para entrar ya</p></div>
+<script src="arte.js"></script><script src="contenido.js"></script><script src="iconos.js"></script><script src="escritorio.js"></script>
+</body></html>
