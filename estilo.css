@@ -32,7 +32,7 @@ svg{display:block;flex:none}
   box-shadow:inset var(--p) var(--p) var(--gris),inset calc(var(--p)*-1) calc(var(--p)*-1) var(--oscuro),inset var(--p2) var(--p2) #fff,inset calc(var(--p2)*-1) calc(var(--p2)*-1) var(--medio),.3rem .3rem 0 #3333}
 .v:focus-visible{outline:none}
 .v header{flex:none;display:flex;align-items:center;height:2rem;padding:0 .2rem 0 .5rem;background:var(--medio);color:var(--gris);font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}
-.v.frente header{background:linear-gradient(to right,#f0f,#0ff);color:#fff}
+.v.frente header{background:#000;color:#fff}
 .v header>svg{width:1.6rem;height:1.6rem;margin-right:.4rem}
 .v h2{flex:1;margin:0;font:inherit;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .v header button{flex:none;width:1.6rem;height:1.6rem;color:#000;display:grid;place-items:center;position:relative}
@@ -52,12 +52,10 @@ svg{display:block;flex:none}
 .fila{display:flex;align-items:center;justify-content:space-between;gap:.8rem;flex-wrap:wrap;padding:0 .8rem}
 .boton{min-width:7.5rem;min-height:2.3rem;padding:0 1rem}
 .rejilla{display:flex;flex-wrap:wrap}
-dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:.4rem 1.6rem}
-dt{color:#606060}dd{margin:0;overflow-wrap:anywhere}
 
 #barra{position:fixed;inset:auto 0 0;height:var(--barra);padding:.4rem;display:flex;gap:.4rem;z-index:9000;box-shadow:inset 0 var(--p) var(--gris),inset 0 var(--p2) #fff}
-#inicio{flex:none;min-width:6rem;height:2.2rem;display:flex;align-items:center;gap:.6rem;padding:0 .6rem 0 .5rem;font-weight:700}
-#inicio svg,#abiertas svg{width:1.6rem;height:1.6rem}
+#inicio{flex:none;min-width:6rem;height:2.2rem;padding:0 .6rem;font-weight:700}
+#abiertas svg{width:1.6rem;height:1.6rem}
 #abiertas{flex:1;display:flex;gap:.3rem;overflow-x:auto;scrollbar-width:none}
 #abiertas button{flex:0 1 10rem;min-width:3rem;height:2.2rem;padding:0 .5rem;display:flex;align-items:center;gap:.5rem}
 #abiertas .hundido{font-weight:700}

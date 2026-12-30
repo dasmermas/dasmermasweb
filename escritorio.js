@@ -42,7 +42,6 @@ let capa = 10;
 const U = parseFloat(getComputedStyle(document.documentElement).fontSize) / 10;   // tamaño de un píxel del diseño
 const BARRA = 30 * U;
 const SISTEMA = [
-  { id: 'equipo', tipo: 'equipo', nombre: 'Tu equipo' },
   { id: 'merma', tipo: 'merma', nombre: 'Merma' }
 ];
 const obra = id => SISTEMA.find(o => o.id === id) || CONTENIDO.find(o => o.id === id);
@@ -154,7 +153,7 @@ function abrir(id) {
   } else el.append(dentro);
   $('#ventanas').append(el);
   const n = abiertas.size, W = innerWidth, H = innerHeight - BARRA;
-  const [ancho, alto] = { equipo: [320, 210], texto: [360, 190], arte: [560, 560], cancion: [320, 130] }[o.tipo] || [450, 395];
+  const [ancho, alto] = { texto: [360, 190], arte: [560, 560], cancion: [320, 130] }[o.tipo] || [450, 395];
   const w = Math.min(ancho * U, W - 8), h = Math.min(alto * U, H - 8);
   el.style.width = w + 'px'; el.style.height = h + 'px';
   const poner = (x, y) => {
@@ -191,11 +190,6 @@ const contar = (c, n) => { c.parentNode.querySelector('.cuenta').textContent = n
 const rejilla = lista => crear('div', { className: 'rejilla' }, ...lista.map(icono));
 const parrafo = textContent => crear('p', { textContent });
 const visores = {
-  equipo(o, c) {
-    const dl = crear('dl');
-    for (const [k, v] of disp.datos) dl.append(crear('dt', { textContent: k }), crear('dd', { textContent: v }));
-    c.replaceChildren(parrafo(`Estás entrando desde ${disp.equipo}.`), dl);
-  },
   merma(o, c) {
     contar(c, merma.length);
     c.replaceChildren(rejilla(merma.map(obra)));
@@ -249,7 +243,7 @@ function cerrarMenu() {
   $('#inicio').className = 'alto';
   $('#inicio').setAttribute('aria-expanded', 'false');
 }
-$('#inicio').innerHTML = chico('logo') + 'Inicio';
+$('#inicio').textContent = 'Inicio';
 $('#inicio').onclick = () => {
   if (!$('#menu').hidden) return cerrarMenu();
   $('#menu').hidden = false;
