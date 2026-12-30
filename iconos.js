@@ -1,205 +1,25 @@
-// Iconos propios, dibujados píxel a píxel. Cada letra es un color y el punto es transparente.
-const COLORES = { k: '#000', w: '#fff', g: '#c0c0c0', d: '#808080', y: '#ffe95c', o: '#c79a00', m: '#ff2fd0', c: '#22e6ff', l: '#c6ff00', u: '#2020d0' };
-// Versión de 16 píxeles: menú, barra y títulos.
-const PIXELES = {
-  logo: `
-................
-.wwwwwwwwwwwwww.
-.wuuuuuuuuuuuuw.
-.wwwwwwwwwwwwww.
-.wkkkkkkkkkkkkw.
-.wkcckkkkkkllkw.
-.wkccckkkklllkw.
-.wkcccckkllllkw.
-.wkcckmmmmkllkw.
-.wkcckkmmkkllkw.
-.wkcckkkkkkllkw.
-.wkcckkkkkkllkw.
-.wkcckkkkkkllkw.
-.wkkkkkkkkkkkkw.
-.wwwwwwwwwwwwww.
-................`,
-  reiniciar: `
-................
-......mmmm......
-....mmmmmmmm.m..
-...mmm....mmmm..
-..mmm......mmm..
-..mm......mmmm..
-................
-................
-..cccc......cc..
-..ccc......ccc..
-..cccc....ccc...
-..c.cccccccc....
-......cccc......
-................
-................
-................`,
-  merma: `
-................
-.....mmmmmm.....
-.....m....m.....
-..wwwwwwwwwwww..
-..wggggggggggd..
-...dddddddddd...
-...wgdggdggdd...
-...wgdggdggdd...
-...wgdggdggdd...
-...wgdggdggdd...
-...wgdggdggdd...
-...wgdggdggdd...
-...wgdggdggdd...
-...wgdggdggdd...
-...wggggggggd...
-....dddddddd....`,
-  carpeta: `
-................
-................
-..yyyyy.........
-.yooooooy.......
-.yyyyyyyyyyyyyy.
-.ywwwwwwwwwwwyo.
-.ywyyyyyyyyyyyo.
-.ywyyyyyyyyyyyo.
-.ywyyyyyyyyyyyo.
-.ywyyyyyyyyyyyo.
-.ywyyyyyyyyyyyo.
-.ywyyyyyyyyyyyo.
-.yyyyyyyyyyyyyo.
-.oooooooooooooo.
-................
-................`,
-  cancion: `
-................
-................
-mmmmmmmmmmmmmmmm
-mwwwwwwwwwwwwwwm
-mwuuuuuuuuuuuuwm
-mwwwwwwwwwwwwwwm
-mmmmmmmmmmmmmmmm
-mmkkkkkkkkkkkkmm
-mmkwwkccccckwwkm
-mmkwwkccccckwwkm
-mmkkkkkkkkkkkkmm
-mmmmmmmmmmmmmmmm
-mmmggggggggggmmm
-mmgkggkggkggkgmm
-................
-................`,
-  video: `
-................
-kwwkwwkwwkwwkwwk
-wwwwwwwwwwwwwwww
-wuuuuuuuuuuuuuuw
-wuuuuluuuuuuuuuw
-wuuuulluuuuuuuuw
-wuuuulllluuuuuuw
-wuuuulllllluuuuw
-wuuuulllllluuuuw
-wuuuulllluuuuuuw
-wuuuulluuuuuuuuw
-wuuuuluuuuuuuuuw
-wuuuuuuuuuuuuuuw
-wwwwwwwwwwwwwwww
-kwwkwwkwwkwwkwwk
-................`,
-  foto: `
-................
-wwwwwwwwwwwwwwww
-wccccccccccccccw
-wccyyccccccccccw
-wcyyyycccccccccw
-wcyyyyccccccmccw
-wccyyccccccmmmcw
-wccccccmccmmmmmw
-wcccccmmmmmmmmmw
-wccccmmmmmmmmmmw
-wcccmmmmmmmmmmmw
-wwwwwwwwwwwwwwww
-wwwwwwwwwwwwwwww
-wwwwwwwwwwwwwwww
-................
-................`,
-  arte: `
-................
-.wwwwwwwwwwwwww.
-.wkkkkkkkkkkkkw.
-.wkkllklklllkkw.
-.wkklkllklklkkw.
-.wkkkkkkkkkkkkw.
-.wklklllkllklkw.
-.wkllkklklkllkw.
-.wkkkkkkkkkkkkw.
-.wklllklkllklkw.
-.wkklklllklkkkw.
-.wkkkkkkkkkkkkw.
-.wkllklklkllkkw.
-.wkkkkkkkkkkkkw.
-.wwwwwwwwwwwwww.
-................`,
-  enlace: `
-................
-.....cccccc.....
-...cccwwcuccc...
-..cccwwccuuccc..
-..ccwwcccuuccc..
-.cccwwcccuuuccc.
-.cuuuuuuuuuuuuc.
-.cccwwcccuuuccc.
-.cccwwcccuuuccc.
-.cuuuuuuuuuuuuc.
-.cccwwcccuuuccc.
-..ccwwcccuuccc..
-..cccwwccuuccc..
-...cccwwcuccc...
-.....cccccc.....
-................`,
-  texto: `
-..wwwwwwwww.....
-..wwwwwwwwwd....
-..wwwwwwwwwdd...
-..wwwwwwwwwddd..
-..wuuuuuwwwwww..
-..wwwwwwwwwwww..
-..wuuuuuuuuuww..
-..wwwwwwwwwwww..
-..wuuuuuuuuuww..
-..wwwwwwwwwwww..
-..wuuuuuuuuuww..
-..wwwwwwwwwwww..
-..wuuuuuwwwwww..
-..wwwwwwwwwwww..
-..dddddddddddd..
-................`
+// Iconos del archivo win98-icons, embebidos para que carguen de una vez: [32 píxeles, 16 píxeles].
+// Los de la carpeta Enlaces están en logos.js.
+const ICONOS = {
+  // directory_closed-3, directory_closed-5
+  carpeta: ['iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABfUlEQVR42u1WMW7DMAw8GQaiv2Tkmr8E6GBv9Vsyylu79S/hlod01KYORYpUJilZNtqh1aJYEcXjHUkJ+OXh8oUQkEpG0+QRY3R7AOhz5+dzxOHwUjAbMU0+7QGiW+8cGIaAyyXCe592kSAEpOHpHejfVhnP87hZDhcCEtHQHAHz3GQ3jp/Buzv1Pz289wDgvpKwRvt6WgCQ8Pvh+3odcDq9pm6zI2kuOL/vOx4jtgEgZZZYYHlftyvtFgsk7G0CUKKdBJZ46bgdgEY7GzNlYJok4MKaBEzLgyYJJA01eqX/qZUBLoAhJelyEBKoKgA1Gmt651XASwb6qm5mJR8JGU96xPUMkCIBV5QjC5or5/Wrk8/Kdi35WN/bmdFp9Ww1IRLsST+/M5uMFKkUCQu1rtFOJQlYaSKklBoZkWoNSQSQO7EOpsL9X3kPfAdAlSzATqpF65VKUbyMuMK51latZkMVOXC7Pdu1DYPK1vXHZzkRNr/v217UcPgff358AApTvJkj+9BcAAAAAElFTkSuQmCC', 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAjElEQVR42sWT0Q3DIAxEXyI28k5lJmemehgmuH40lRIKKDQfPQlhYd/5BBhuYvkE7qhO5nyu6cIdlVIkPfflkly7qIYO3JHZo1sQsTXPc347SwAjge9cEBHAJmBJx8QlVGXrFCkA+0XADuQpB3XnaQfWIF9y0OvcuOf1Esn6j5ROnyUY74NZ0N1Z+h9ejOVBQwNMMkEAAAAASUVORK5CYII='],
+  // recycle_bin_full-3, recycle_bin_full-5
+  merma: ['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'],
+  // notepad_file-1, notepad_file-2
+  texto: ['iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAs0lEQVR42u1XWw7CMAxzgIPlaOZky83MB0waWzfGlDFAsVQprWrVdfpQgCn0aNlxE+dhh6S6roOZwd2ZHDMiCODaVEJSkgRAPbJikgKgiNDYjRMOxkTAXXxu7O7rBRzuwKdxaQ2aWXPy0NYWR9ITd2n+ooA1xDnOu9w0B1JTsMdCdQvqDPxHCra+DV+dgnKgHCgH6i/4rUNYv+EesHF9uFTFbIW7IyL6CslmBbwqpbM3DAA3pkLc0xWArHAAAAAASUVORK5CYII=', 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAYklEQVR42u1TQQrAMAiLow/3a77MXZR1w6kt7LZcgqgxggIXtMk3HJ5UVTBzyqGIJdVEWhw5gE1IWUReV9jGmAMiwuzIY3dRCjwLs8bSQVdorE78HeCjQ4pOtAvKXrXoAQCcYW5y3erTSrQAAAAASUVORK5CYII='],
+  // kodak_imaging-0, kodak_imaging-1
+  arte: ['iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABr0lEQVR42s2XWW7DMAxEh0XvFd5Mw5tZJ1M/tFiLdydOBQRKjFjzOKQ2ARjwxfYLAAQB4vEPSQjAQCaAhxvB6EAWd+GZbJhIceGnBng4/LkGegAx+4hmcK4FYA3Qu+AcAgABTvcQAUJon/dBJb3VFNwSX3q+koJVALkIEccjRGR8fscBiOxDiCQ1DhC3HMg53YTIUwszQAjhvgNF3GyAMLM2QgfA2DiQ/3/JgUbcOcAM0zQBIjAzqGoRiStMFM4AMZJwzYFFcVXoNIEkVBWv1ysCZcvKnpL6aiqeB+jE4VwUB4q49x6qmvKRUoAKQKR16BRAJw6zRlxERnFDvdW1wZwG2BFHSO/lBc6YHOAIcdeB3vYQQkwsU+SurtyuEMmDmxGXHejFawjvPVS0qvguBeT6VnvEgTXxoQYcZwfsTQBb4t77efpZLsJasAJYS8MewJI4gNIDiBBZ0zgWYBbeAFivgUqsFu1bdkJVh6iLSwC0+n6sBk626AbjUJ34pVmwO8ARoKtnQrzFFm7/3jsT8gpAdb3gnVNxc3r95LH8390LTORZgMGBJ/t59f7u9fwPWkZTEveI1xwAAAAASUVORK5CYII=', 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAnElEQVR42qWTQQ7EIAhFH6b3KjcbuBk3cxadpoq2idO/MQbeB0UFrPJCG4Bhf8GGHQYAn7rWiItcHZySJ0IEfkXaUmWprIwlBgNzn4M311QybI2JuT/Co0Gzmjuq2sM2HqPMxwOqehjkQJpWuYMBImKtgxY+FRFdQrfP7+BOoUGoogmeGsQkKcf2fe8arwZ1VQYVrG75ba9K3n7nLwI6ZoX0HS1FAAAAAElFTkSuQmCC'],
+  // soundyel-0, soundyel-1
+  cancion: ['iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABaUlEQVR42uVXS66EMAxzR9yrvVndm5mT5S1K0QDlW+AtJhKbCsWJ45gC/Hq4vRdI2tXkJHfzd0cSxRhPg6eUAMD2mvw8SS/JUsT/FBBj3C3i87TI9oroHlW4W4x/oYnP2YSVpKudm9n4SGobQUquUFkU/k6QNDI3AsAkjc9akFycSbKaDg5ogIgRSIkYCID3fmTBez/f/VO+0W13D8u5DKSDpAlgC/BmAWSmqoBvmVlK6RLwqghz14YQ9AWeRxdCWCSonTUVMP1GuQkDkg6v4S0amDLgqrssaXHeJMKidEDwPkwY4LCP8xHUhNnCgMsi5NDNNgOtseaEThJIIG/Y+txbi1rVQAjBSbKicpJVHwghNPkADl7JbPCG0YZJLiw52zar9txgxYCZwTkHMndMsrr/hYEz5nT4PlCKOGI+t30LakX0fT85a1nBS1eyb8BW8MtXsjuAX7uU3sLAfO6v/prt/Vg8hPlD8QdFyxKVT2zZFAAAAABJRU5ErkJggg==', 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAwklEQVR42p2TYbKDIAyEvzi9l9yM5WZ4sn0/qJQq2vZ9M4w4GLJZk+CAJPMBSXF36DtqrR6TLPyDnHNX+ph9UEoAQhL2e0UppfHVkxKwW1SXe1UK4GUMlHDOppQCwLquB2XlyrgW3KBnt90VHJV0BXvWlCoQvaxa68m4GYsEEKcAtYM3+fsaeQARgUHPTPGbguczJCFBKWCffte1gRO8m9r2L/PG/W4iF7PQ111LA5524rH77phesG3b1xfMxtK/DNYfHKj3REFwjWAAAAAASUVORK5CYII='],
+  // video__2-1, video__2-2
+  video: ['iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABT0lEQVR42u2XUbKDIAxFbxz2BTtL2FlYWd5HhaGKCk+rP2aGsVVMTm8goYQdExHDRSYi1Lrvjl5k5tPBY4wAYABWEBNuMhHJEM8AMHMT4jaALQh3V3CiVfoNAE13/XIzK0NVn0lBy16AF2C6st43yu+hudx0RIRaMC1HR/2hN3jpeGZmAGxpqmoATFXLmCHLnBn+63uel31s+S0K5CqVUhqWmJlBRGBmxBhndQiq0uXPzbWZAFgIYTWhrlqtNOQgdfCUFIB2r4FSpM2sW4XlvA/8J7j3Aaoytg1nJeArFbIiIQQs1cn3skKqipS0XHtt1Q1TJXntfCs1NaSqfkENAwxtn8Ya+Q+EWxwah4uS976sB+/97sLtSQHNe7Q4au2MFsTy87ACV1oNdPYka2csV8+9SvjTbtijxM/b8RHEeyB5HMCNNp3L/7AcPLcfC0B/NW5XRNkueM0AAAAASUVORK5CYII=', 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqklEQVR42qWSUQ6DMAxDnYl7LTeruVk4mfcBVKF03bpZ4oOUPhzLhkYkhQ8iaaNDjRQRyj954AeVUqrTZfayu+dXTTuQBEmIiH2Fb0IbyU6Au1fqu70BYF3Xuoq77xmQBIALIAMjAmZWvyNZz5ZjaACUA+q5KaVg27bLbDkug2Sb8H3f5KLbg2cCnLAMlXQDtBUePm0jj/lclVvAA3+qW+U26WGwvbbOOHgBC4GtPRYD89QAAAAASUVORK5CYII='],
+  // image_old_jpeg-0, image_old_jpeg-1
+  foto: ['iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAABpUlEQVR42u1XW47DMAgcV71XuBn4Zvhk7AemeTROncS7/VkkK5LlZsYwDGkSEcOAEJF05XdPAGDmW+A5ZwAwAJ0k4tKCBwaFiASJz+DGAPzSwwgQUQeJCr7I0zAC0zR9ILEFTwCQhhE4JrEP/hLhiEhpV38GCFrgIR77jVBV85ubAbHeSzO0BGtR6vHNlz6w7un5DLOd2hcBzAwp5S7wpgaYgZzXL+/Zdy30g+9qQASmqmZ27imCrpp3ZUCVACimieDipqjs6ini5/y8wIzr+QxAurTyeE+/1Z4mlKLRS7srzgFS50mqS6Cq1wgEiZzj5Z8G0QyekovQrH/AHrZhZGAXuE6zMKEAvzSOW63YykAGwGYopYCIbvlF04qZIwP0aqaQFakOAT8kkDPATEtTn5t5Ayzi60o0RfimgSqu5XLnmx1wGAGsWgzVU84L9ZYIQwMi9Ga9W5Ii3gmXsrBnxWdt2AzVirEZxxetuBS3V9ca1Sq4M27tOex4tumbJXA1B6htvniO94cQaNXx7P6QLviL+CfwdQJPb7vyNQKp7w/lbYxm/AA9kcBAxggX5AAAAABJRU5ErkJggg==', 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAv0lEQVR42pWSaw7DIAyDP6YejJsRbuaezPvRQteurMwSioA8LDspIswEIiKNPvwESR4NWphEKQXABxMb6lyDnPPn1XCQeX3+1JpY1/UrbvOMJI7iCkQ6aSDJe0Y/EVu07Y22DYceJwZSbhz7aUjdg33yXYOcNXIKSK147EJjUIEstccuopQ563lpsDHIFKDumW2e7S7oIwOA4l2BmogYW/ylQQSs0snCX1juF+YaJxvY5l8swBTVEdJlX/6pA+ANge2Ug+Gsp1UAAAAASUVORK5CYII='],
+  // world-3, world-5
+  enlace: ['iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAADEUlEQVR42q2XO3LbMBRFDziZkbvU9gJSadI8pnKZVmmyCLLLFpwsIE06YAHZgL0FNxm+Tmuw25RRhRQgKPyoTyac0UikSJyL+z4ADVceMok/9b/2aq4Zz1wLtWLZHrbsN3tGXELW4hvUnR/fXAJehabA6jdA0K3OmKsFyCT+7GxXz4/w5dKKiDdXwRs2hwfIz/HofE2O2nxrwuYieMtmBRWPCOBMBV7G08yFimkuhhfxXeDzXyL5LUEYqJwWsfz4+eu3//z+hvsvN2CHfMYn4OltUYQI6JNBXtoVm4rIcmC/2fD84w/34024MEiVXBfDd9IUoXd51Ls4+3cf3rI9HNhvNmA91npw+s9wnMJjDtY7g9wCX5ekDAKABb49HLDA2CixEg4gwwwt4EGQX+DTwxTgxdGl9kcRI2ABrA+lpcDg69IX0G8GeQmVIDu/Ch/VBbWQCelK+yN8ccD6Ch7dUEeAEsKjS5j8+fYetPgutZ8I1z7vag3rs9KbBYqapeRizKeHidGNWTj1tQhBhI/aM2qPFQvaH+F6JvE0wK2dMrDshgBPb15rxQs48VhHM9vlL4KP6pDdgJUhxLzoUPrkqkTsWvARh2VAbPjMjaMJj/Efxx47B7aGK/qqyG1uP0D3vfvI8/a5gscFSEeHDL6GamlmIqJQqq9U8Pj8nAP7JvyY7QbUNKDHBScuQmXMo+1RBACPx3ToWjO3DFkuiMwPaBCSrnIRviw4WYxyeHQgddKkq2DlQGpla0Eq4ZiqZFv2y0voIYDp1mJfBT0toXkPEOEqxVbBrcPT9SELQRTRTHfWY599iw/dkfm7kfXlvmFZG8XiGYb27qJIe3WcbrfLpsnAp3z2sYVHdtdu8iut75Ijad2CD5Y/hri3hs63ZJb2Pqt4snKg0bIVEwQk54k7Zn1bPuBlaG/2YnIJPt8Jt+B2QEcHTOlr0+lNaSaiLKc5ubJKWFusMInuaRV++s0oEVHBm6FXBEEXNf1Z+CXvhvNCP62X4gzN4ZnlJzmXvsn65OXhTBX0V41/1at0JeY/jPkX61gsrDZGt7cAAAAASUVORK5CYII=', 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABGUlEQVR42oWTMW7DMAxFn4wAQc/DMYfJJl0j15DG3iVbuKl30cYOlGrZsVMDhmCB73/ygw6cPJKx+VsT4agunIHPe+NWb51WUNfTEjbMZQ8/7416rVTqBE810WwWuRzBSZNfFidVDNHZ6mHwCH8jnMEq3rYIULaj/nx/0VoL3oEaN+1dRenO5mCfQkaYI7bmxyLRLGcgmzt2WGdYV1iiuHAEwNYQS0DGvLI6DvCVXyQVUEWnPBYkkErgeW8+rIZNATrg9Aa7AJDji3qtZMlI7CJlFRrw6SJJxohxclV3S54NGjaB+sjOL2sG5XilFQQbmuerfLD7SFyvdOhLGJt5+G9YFzIwk2gG+3drdKRim+O9NPwnsBP6XPsLaIume9LoYKcAAAAASUVORK5CYII='],
+  // shut_down_normal-3, shut_down_normal-5
+  reiniciar: ['iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAACrUlEQVR42u2Wv0vjYBjHP2nlvNNQUrilFRSydMmWRSMHobgIRXDI/QkOji5Cl9sK+SvEucvBCYKIdKl0sDdlKUJEKRcQwTbE4zwIucHmpaU/jFpvuPOZkjdv3u8n3/d5nrzwFv97SEkmVSqVqP++XC5LfwUgFjYMY2D88PAQANu2pVcBiIU1TSOfzwMQBAGyLBMEAQC+71Ov18cunBROGiW+s7Mj7i8uLri7uxuY0w/heR6u6wKwurpKJpN5kksz4x74vk8Y3qAooChzZLMqvu9zdXUlnIjFcrkcnufhOA7xlq2vr8dLRZNAxgKE4Q1bW7usrKxgGAaFwsP44uIimUxGiMWwuVyu917I6enpAIjv+xSLxejk5GQIIjXJnh/fcpTLvzHNGnt7X2m1rgnDG25vXTRNQ9M0ZFkecCKdTqMoCgCmaQLQbrdZW1sTbiRyIJ3+CIBOqVd6B0CNSuUdhmEgyz+Zn59nYWGObFaj0WgIJxzHodvtAtBqtSYmYWrSFvSHTgmdknDk6OiI8/NzOh0Jx3FYXl7G8zza7faTynAmyaQmukgnXaLPke/s7taxLItGo/GsPpBKNCsahGmiQ/QFnRK2/eFFjSj1WA6IbhHBr/v7PieaQ31hqgADORA9QMzOvhfXYlteGIm2IP5aiUj0Tp3m6wM0ydPkYFgwmp4DI6tgf3+fzc1NPO8zrdY1ptmDkJ7yEx+MuC8kAjg+PsZ1XVRVZWPj0zBIrzkljcvLS2zbHok+BBAfNizLilzXFSC6rnN2ViIIAgGSJFzXHSueyEzLsiIAVVUFSFx6plkDoFYzRdsNw5BOp0O3242FJ+o82gmr1epIRwqFghB+yalrJqmVk0CmXgXPAUmS8c8+FSfNkaWlJQC2t7cTrz+143UMUq1Wp7ruW/z78Qe+Sz5RKB7YigAAAABJRU5ErkJggg==', 'iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABoUlEQVR42o2TsYrqQBSGv4iFhSSFsA9gMyDptBhMs5UgbJtXuK8gpLtNwCZgu68Q7PYVAhYJNkFIMyyCCBfCkiEsdrmFJph1A/7VDJzzDec//xjcyff9qj57nmfwhIz7Rtu2MU0TrTVpmj4U/wY1fN+v5vM5Ukq01hwOBwC01gBEUcRyuURrTRRFWJbVAvWLokCIF4IgYLFYIKXk60uRZdcCx3HIsow8zxvQarWqalDPsiwAtt4ns9kHQRBwOn0jpWQymWCaJkIIbNsmyzLSNMVxHIqiAKh69/NMeWO7HTWg4/GIlBIhXjBNE6UUnudxPp+bnt5PU5L4Twu02+3Isn9k9Ux3GgwGjwCAhCkkUwCGw2HnCi+XSxuQVNPrYqvb+Qn1AE6nbxLemc7eobql46kYQR+gLEviOKYsS16Nv42hSUeTUor1eg1g9Pf7PUVRMB6PEUIQx29X0OtH56ubzaZJcT8MQ8N13UophVLqAdRhntEaIQxDA6AG5XnOaDRCCNGC1DF/8KBWDbrugQaU5zme57U+4K+Xn3Jdt7qBO2v/AyO8x84bv72tAAAAAElFTkSuQmCC']
 };
-function chico(nombre) {
-  let r = '';
-  PIXELES[nombre].trim().split('\n').forEach((fila, y) => {
-    for (const m of fila.matchAll(/([a-z])\1*/g)) r += `<path fill="${COLORES[m[1]]}" d="M${m.index} ${y}h${m[0].length}v1h-${m[0].length}z"/>`;
-  });
-  return `<svg viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
-}
-
-// Versión de 32 píxeles: escritorio y carpetas. Cada grupo es un color y sus rectángulos «x,y,ancho,alto».
-const filas = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join(' ');
-const GRANDES = {
-  carpeta: [['d', '3,6,10,1 2,7,1,2 13,7,1,1 14,8,15,1 1,9,1,18 29,9,1,18 1,26,29,1'], ['y', '3,7,10,2 2,9,27,17'],
-    ['o', filas(8, i => filas(13, j => `${3 + j * 2},${11 + i * 2},1,1`))], ['w', '3,7,9,1 2,9,27,1 2,9,1,17'], ['o', '28,10,1,16 3,25,26,1'], ['k', '2,27,29,1 30,10,1,17']],
-  merma: [['m', '13,2,6,1 12,3,2,2 18,3,2,2'], ['g', '6,5,20,3 8,9,16,19'], ['w', '6,5,19,1 6,5,1,2 8,9,1,18 13,11,1,15 17,11,1,15 21,11,1,15'],
-    ['d', '7,7,19,1 12,11,1,15 16,11,1,15 20,11,1,15 23,9,1,19 9,27,15,1'], ['k', '7,8,19,1 24,9,1,19 9,28,15,1']],
-  cancion: [['k', '2,7,29,20'], ['m', '2,7,27,18'], ['w', '2,7,27,1 2,7,1,18 5,10,21,7'], ['u', '7,12,17,1 7,14,11,1'], ['k', '8,18,15,4'], ['w', '9,19,3,2 19,19,3,2'], ['c', '13,19,5,2'], ['g', '8,23,15,2']],
-  video: [['k', '2,4,29,25'], ['w', filas(6, i => `3,${5 + i * 4},2,2 27,${5 + i * 4},2,2`)], ['u', '7,5,18,22'], ['c', '7,5,18,1 7,5,1,22'], ['l', filas(7, i => `12,${9 + i},${i * 2 + 1},1 12,${22 - i},${i * 2 + 1},1`)]],
-  foto: [['k', '3,6,28,22'], ['w', '2,5,28,22'], ['c', '4,7,24,18'], ['y', '7,9,5,3 8,8,3,5'], ['u', filas(9, i => `${Math.max(4, 10 - i)},${16 + i},${10 + i - Math.max(4, 10 - i) + 1},1`)],
-    ['m', filas(12, i => `${20 - i},${13 + i},${Math.min(27, 20 + i) - 20 + i + 1},1`)]],
-  arte: [['k', '3,4,28,26'], ['w', '2,3,28,26'], ['m', '3,4,26,3'], ['k', '3,8,26,20'], ['l', filas(6, i => filas(11, j => (i * 7 + j * 5 + i * j) % 4 ? `${5 + j * 2},${10 + i * 3},${1 + (i + j) % 2},${1 + (i * j) % 2}` : `${5 + j * 2},${11 + i * 3},1,1`))]],
-  enlace: [['u', filas(26, i => { const r = Math.round(Math.sqrt(169 - (i - 12.5) ** 2)); return `${16 - r},${3 + i},${r * 2},1`; })],
-    ['c', filas(24, i => { const r = Math.round(Math.sqrt(144 - (i - 11.5) ** 2)); return `${16 - r},${4 + i},${r * 2},1`; })],
-    ['w', '9,7,5,2 7,9,4,4'], ['u', '15,4,2,24 4,15,24,2 6,9,20,1 6,22,20,1 ' + filas(18, i => { const r = Math.round(6 * Math.sqrt(1 - ((i - 8.5) / 9.6) ** 2)); return `${15 - r},${7 + i},1,1 ${16 + r},${7 + i},1,1`; })]],
-  texto: [['k', '5,1,17,1 5,1,1,30 5,30,22,1 26,6,1,25 22,2,1,1 23,3,1,1 24,4,1,1 25,5,1,1'], ['w', '6,2,15,28 21,7,5,23'], ['g', '22,3,1,3 23,4,1,2 24,5,1,1'], ['k', '21,2,1,5 21,6,5,1'],
-    ['u', '8,5,10,1 8,8,11,1 ' + filas(6, i => `8,${11 + i * 3},${i === 5 ? 9 : 15},1`)]]
-};
-function grande(nombre) {
-  const r = GRANDES[nombre].map(([c, l]) => `<path fill="${COLORES[c]}" d="${l.split(' ').map(q => { const [x, y, w, h] = q.split(','); return `M${x} ${y}h${w}v${h}h-${w}z`; }).join('')}"/>`).join('');
-  return `<svg viewBox="0 0 32 32" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`;
-}
+const imagen = (nombre, i) => `<img src="data:image/png;base64,${ICONOS[nombre][i]}" alt="" draggable="false">`;
+const grande = nombre => imagen(nombre, 0);
+const chico = nombre => imagen(nombre, 1);

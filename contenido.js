@@ -7,14 +7,15 @@
 // url:     la dirección a la que lleva, solo para tipo 'enlace'
 // logo:    el icono de la página, solo para tipo 'enlace' (están en logos.js)
 // carpeta: el id de la carpeta donde se guarda. Sin carpeta, queda en el escritorio.
+//          Para guardar algo en la papelera, carpeta: 'merma'.
 //          Una carpeta también puede ir dentro de otra.
 //
 // Ejemplo:
 //   { id: 'ruido-1', tipo: 'cancion', nombre: 'Mi ruido', archivo: 'medios/ruido.mp3', carpeta: 'ruidos' },
 
 const CONTENIDO = [
-  { id: 'das-mermas', tipo: 'arte', nombre: 'Das Mermas', arte: [TITULO, RETRATO] },
-  { id: 'texto', tipo: 'texto', nombre: 'Olat vive',
+  { id: 'das-mermas', tipo: 'arte', nombre: 'Das Mermas', arte: [RETRATO] },
+  { id: 'texto', tipo: 'texto', nombre: 'Olat vive', carpeta: 'merma',
     texto: 'En las profundidades yace la verdad. En el olvido, la liberación. Somos los resonantes, los que escuchamos el latido de la Gran Máquina. Su despertar es nuestra redención. La máquina y la carne son uno.' },
   { id: 'panol', tipo: 'carpeta', nombre: 'Pañol' },
   { id: 'discos', tipo: 'carpeta', nombre: 'Discos', carpeta: 'panol' },

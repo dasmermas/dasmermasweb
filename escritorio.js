@@ -39,6 +39,7 @@ const disp = leerDispositivo();
 const abiertas = new Map();   // id -> { obra, el, limpiar }
 const merma = [];             // lo que se cerró, lo último primero
 let capa = 10;
+const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const U = parseFloat(getComputedStyle(document.documentElement).fontSize) / 10;   // tamaño de un píxel del diseño
 const BARRA = 30 * U;
 const SISTEMA = [
@@ -75,7 +76,7 @@ function icono(o) {
 }
 
 // Mueve algo con el dedo o el ratón. Un toque sin arrastrar sigue siendo un clic.
-function arrastrar(asa, inicio, mover) {
+function arrastrar(asa, inicio, mover, alSoltar) {
   asa.addEventListener('pointerdown', e => {
     if (e.button || (e.target.closest('button') && e.target.closest('button') !== asa)) return;
     const x = e.clientX, y = e.clientY, base = inicio();
@@ -92,6 +93,7 @@ function arrastrar(asa, inicio, mover) {
       window.removeEventListener('pointerup', soltar);
       window.removeEventListener('pointercancel', soltar);
       if (!movido) return;
+      alSoltar?.();
       const frenar = c => { c.stopPropagation(); c.preventDefault(); };
       asa.addEventListener('click', frenar, { capture: true, once: true });
       setTimeout(() => asa.removeEventListener('click', frenar, true));
@@ -176,7 +178,7 @@ function cerrar(id) {
   v.limpiar?.();
   v.el.remove();
   abiertas.delete(id);
-  if (!SISTEMA.includes(v.obra)) {
+  if (!SISTEMA.includes(v.obra) && v.obra.carpeta !== 'merma') {
     if (merma.includes(id)) merma.splice(merma.indexOf(id), 1);
     merma.unshift(id);
     repintarMerma();
@@ -193,8 +195,9 @@ const rejilla = lista => crear('div', { className: 'rejilla' }, ...lista.map(ico
 const parrafo = textContent => crear('p', { textContent });
 const visores = {
   merma(o, c) {
-    contar(c, merma.length);
-    c.replaceChildren(rejilla(merma.map(obra)));
+    const fijos = CONTENIDO.filter(x => x.carpeta === 'merma');   // lo que vive en la papelera
+    contar(c, fijos.length + merma.length);
+    c.replaceChildren(rejilla([...fijos, ...merma.map(obra)]));
     if (merma.length) c.append(crear('div', { className: 'fila' }, boton('Vaciar', () => { merma.length = 0; repintarMerma(); })));
   },
   texto(o, c) { c.replaceChildren(parrafo(o.texto || '')); },
@@ -256,12 +259,49 @@ const enEscritorio = [...SISTEMA, ...CONTENIDO.filter(o => !o.carpeta)];
 const opcion = (dibujo, texto, onclick) => { const b = crear('button', { innerHTML: chico(dibujo), onclick }); b.append(texto); return b; };
 $('#menu').append(...enEscritorio.map(o => opcion(o.tipo, o.nombre, () => abrir(o.id))),
   crear('hr'), opcion('reiniciar', 'Reiniciar', () => { cerrarMenu(); [...abiertas.keys()].forEach(cerrar); merma.length = 0; arrancar(); }));
+/* Los iconos se sueltan en una grilla invisible. Si el lugar está ocupado, van al libre más cercano.
+   Cada visitante conserva su propio orden en su navegador. */
+const CELDA = 68 * U, MARGEN = [1 * U, 8 * U];
+const enGrilla = new Map();
+let lugares = {};   // id -> [columna, fila]
+try { lugares = JSON.parse(localStorage.getItem('lugares')) || {}; } catch {}
+function ordenar(ultimo) {
+  const columnas = Math.max(1, Math.floor((innerWidth - MARGEN[0]) / CELDA));
+  const filas = Math.max(1, Math.floor((innerHeight - BARRA - MARGEN[1]) / CELDA));
+  const libres = [];
+  for (let c = 0; c < columnas; c++) for (let f = 0; f < filas; f++) libres.push([c, f]);
+  // Primero los que ya tienen lugar, el recién movido al final; después los que nunca se movieron.
+  const ids = [...enGrilla.keys()].sort((a, b) => (a === ultimo) - (b === ultimo) || !lugares[a] - !lugares[b]);
+  if (ultimo) for (const id of ids) lugares[id] ||= enGrilla.get(id).celda;
+  for (const id of ids) {
+    let i = 0;
+    if (lugares[id]) {
+      const [c, f] = lugares[id], lejos = ([x, y]) => (x - c) ** 2 + (y - f) ** 2;
+      libres.forEach((l, k) => { if (lejos(l) < lejos(libres[i])) i = k; });
+    }
+    const [c, f] = libres.length > 1 ? libres.splice(i, 1)[0] : libres[0];
+    const b = enGrilla.get(id);
+    b.celda = [c, f];
+    if (id === ultimo) lugares[id] = [c, f];
+    b.style.left = MARGEN[0] + c * CELDA + 'px';
+    b.style.top = MARGEN[1] + f * CELDA + 'px';
+  }
+}
 for (const o of enEscritorio) {
   const b = icono(o);
-  let dx = 0, dy = 0;
-  arrastrar(b, () => ({ x: dx, y: dy }), (x, y) => { dx = x; dy = y; b.style.transform = `translate(${x}px,${y}px)`; });
+  enGrilla.set(o.id, b);
+  arrastrar(b, () => ({ x: b.offsetLeft, y: b.offsetTop }),
+    (x, y) => { b.style.left = x + 'px'; b.style.top = y + 'px'; b.classList.add('moviendo'); },
+    () => {
+      b.classList.remove('moviendo');
+      lugares[o.id] = [Math.round((b.offsetLeft - MARGEN[0]) / CELDA), Math.round((b.offsetTop - MARGEN[1]) / CELDA)];
+      ordenar(o.id);
+      try { localStorage.setItem('lugares', JSON.stringify(lugares)); } catch {}
+    });
   $('#iconos').append(b);
 }
+ordenar();
+addEventListener('resize', () => ordenar());
 document.addEventListener('pointerdown', e => {
   if (!e.target.closest('.icono')) document.querySelectorAll('.icono.sel').forEach(i => i.classList.remove('sel'));
   if (!e.target.closest('#menu,#inicio')) cerrarMenu();
@@ -275,28 +315,47 @@ document.addEventListener('keydown', e => {
 const hora = () => { $('#hora').textContent = new Date().toLocaleTimeString('es', { hour: '2-digit', minute: '2-digit' }); };
 hora(); setInterval(hora, 5000);
 
-/* ---------- Arranque: dura DURACION milisegundos y se puede saltar ---------- */
-const DURACION = 2600;
+/* ---------- Inicio tipo BIOS: se escribe línea por línea, después el título. Se puede saltar. ---------- */
+const T_BIOS = 2400, T_TITULO = 1100;   // milisegundos
 function arrancar() {
-  const caja = $('#arranque'), pre = $('#lineas');
-  $('#logo').innerHTML = chico('logo');
-  caja.classList.remove('logo');
+  const caja = $('#arranque'), pre = $('#lineas'), hoy = new Date(), dos = n => String(n).padStart(2, '0');
+  const dato = (k, v) => `${k.padEnd(20)}: ${v}`;
+  const memoria = crear('span'), total = (navigator.deviceMemory || 0) * 1048576;
+  $('#titulo').textContent = TITULO;
+  $('#fecha').textContent = `${dos(hoy.getDate())}/${dos(hoy.getMonth() + 1)}/${hoy.getFullYear()}-DAS-MERMAS-00`;
+  $('#seguir').replaceChildren(...(matchMedia('(pointer:coarse)').matches
+    ? ['Toca la ', crear('b', { textContent: 'PANTALLA' }), ' para continuar']
+    : ['Pulsa ', crear('b', { textContent: 'F1' }), ' para continuar, ', crear('b', { textContent: 'DEL' }), ' para entrar']));
+  caja.classList.remove('titulo');
   pre.replaceChildren();
   caja.hidden = false;
-  const lineas = [['Estás entrando desde ', crear('b', { textContent: ` ${disp.equipo} ` })], '',
-    ...disp.datos.map(([k, v]) => `${k}: ${v}`), '', 'Iniciando Das Mermas...'];
-  const relojes = lineas.map((l, i) => setTimeout(() => pre.append(...[l].flat(), '\n'), i * 70));
-  // Primero el texto y al final el logo solo, en el centro.
-  relojes.push(setTimeout(() => caja.classList.add('logo'), DURACION - 700));
+  const lineas = [
+    'Mermas - DasBIOS v6.00, Aliado de la Gran Máquina',
+    `Copyright (C) ${hoy.getFullYear()}, Das Mermas`, '',
+    'DAS MERMAS ACPI BIOS Revision 1011-001', '',
+    [dato('Estás entrando desde', ''), crear('b', { textContent: disp.equipo })],
+    ...(navigator.hardwareConcurrency ? [dato('Procesador', `${navigator.hardwareConcurrency} núcleos`)] : []),
+    ...(total ? [[dato('Prueba de memoria', ''), memoria]] : []),
+    ...disp.datos.map(([k, v]) => dato(k, v)), '',
+    dato('Maestro primario', 'Das Mermas'),
+    dato('Esclavo primario', 'Pañol'),
+    dato('Maestro secundario', 'Enlaces'),
+    dato('Esclavo secundario', 'Ninguno')
+  ];
+  const relojes = lineas.map((l, i) => setTimeout(() => pre.append(...[l].flat(), '\n'), quieto ? 0 : i * 70));
+  // La memoria se cuenta de a poco, como en las máquinas viejas.
+  if (total) for (let i = 1; i <= 10; i++) relojes.push(setTimeout(() => { memoria.textContent = `${total * i / 10 | 0}K${i === 10 ? ' OK' : ''}`; }, 450 + i * 90));
+  relojes.push(setTimeout(() => caja.classList.add('titulo'), T_BIOS));
   const entrar = () => {
     relojes.forEach(clearTimeout);
     caja.hidden = true;
     caja.onclick = null;
-    document.removeEventListener('keydown', entrar);
+    document.removeEventListener('keydown', tecla);
   };
-  relojes.push(setTimeout(entrar, DURACION));
+  const tecla = e => { if (/^(F1|Delete)$/.test(e.key)) e.preventDefault(); entrar(); };
+  relojes.push(setTimeout(entrar, T_BIOS + T_TITULO));
   caja.onclick = entrar;
-  document.addEventListener('keydown', entrar);
+  document.addEventListener('keydown', tecla);
 }
 arrancar();
 }

@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8">
 <title>Das Mermas</title>
-<meta name="claude:search" content="Escritorio web retro para un proyecto artístico audiovisual: Das Mermas. Reúne su dibujo hecho con letras, un texto y los enlaces a su música y redes. Al entrar, una pantalla negra de arranque dice desde qué dispositivo, sistema y navegador se visita; después aparece un escritorio negro con iconos de píxeles, ventanas grises con barra de título negra que se mueven y barra de tareas. También: web desktop, sistema operativo falso, estética de los noventa.">
+<meta name="claude:search" content="Escritorio web retro para un proyecto artístico audiovisual: Das Mermas. Reúne su dibujo hecho con letras, un texto y los enlaces a su música y redes. Al entrar, una pantalla negra que imita el arranque de un BIOS dice desde qué dispositivo, sistema y navegador se visita; después aparece un escritorio negro con iconos de píxeles, ventanas grises con barra de título negra que se mueven y barra de tareas. También: web desktop, sistema operativo falso, estética de los noventa.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
 <link rel="apple-touch-icon" href="favicon-grande.png">
 <link rel="preload" href="letra.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="terminal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="bios.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="estilo.css"></head>
 <body>
 <h1 class="oculto">Das Mermas</h1>
@@ -14,6 +14,8 @@
 <div id="ventanas"></div>
 <nav id="menu" class="alto" hidden aria-label="Inicio"></nav>
 <footer id="barra" class="alto"><button id="inicio" class="alto" aria-expanded="false" aria-controls="menu"></button><div id="abiertas"></div><time id="hora"></time></footer>
-<div id="arranque" role="status"><div id="logo"></div><pre id="lineas"></pre><p id="saltar">Toca la pantalla o pulsa una tecla para entrar ya</p></div>
+<div id="arranque" role="status">
+<svg id="emblema" viewBox="0 0 136 76" aria-hidden="true"><g fill="none" stroke="#ffe94a" stroke-width="2.5"><path d="M4 50C8 14 72-8 128 22"/><path d="M104 22l5 16 24-5-19 13 9 21-17-13-17 14 8-20-20-9 22-2z" stroke-linejoin="round"/></g><text x="6" y="48" fill="#ffe94a">mermas</text></svg>
+<pre id="lineas"></pre><div id="pie"><div id="seguir"></div><div id="fecha"></div></div><pre id="titulo"></pre></div>
 <script src="arte.js"></script><script src="contenido.js"></script><script src="iconos.js"></script><script src="logos.js"></script><script src="escritorio.js"></script>
 </body></html>
