@@ -32,7 +32,7 @@ async function problema(f, tipo) {
   return '';
 }
 
-function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
+function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
   const usuario = id => USUARIOS.find(u => u.id === id);
   let actual = 'yo';            // el alias que está usando la persona que entró
   const yo = () => usuario(actual), misAlias = () => USUARIOS.filter(u => u.cuenta === yo().cuenta);
@@ -293,7 +293,7 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
         const datos = crear('div', {}, crear('b', { textContent: u.alias }), parrafo(u.sobre || 'Sin descripción.'),
           crear('p', { className: 'suave', textContent: `Desde ${u.desde} · ${cuantos(deUsuario(u.id).length)}` }));
         cabeza.replaceChildren(cara(u, true), datos);
-        if (mio) cabeza.append(boton('Editar', () => editar(u)));
+        if (mio) cabeza.append(crear('div', { className: 'acciones' }, boton('Editar', () => editar(u)), boton('Cerrar sesión', salir)));
         const grupo = USUARIOS.filter(x => x.cuenta === u.cuenta && (mio || (x !== u && x.vinculado && u.vinculado)));
         vinculos.hidden = !grupo.length;
         vinculos.replaceChildren(crear('span', { textContent: mio ? 'Mis alias:' : 'Vinculado con:' }), ...grupo.map(x => {

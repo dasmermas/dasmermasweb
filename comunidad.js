@@ -10,13 +10,11 @@
 
 const COMUNIDAD = [
   { id: 'puerta-0000', tipo: 'puerta', nombre: '0000', icono: 'enlace' },
-  { id: 'com-canal', tipo: 'canal', nombre: 'Canal', icono: 'carpeta', medida: [440, 500] },
+  { id: 'com-canal', tipo: 'canal', nombre: 'Canal', icono: 'canal', medida: [440, 500] },
   { id: 'com-publicar', tipo: 'publicar', nombre: 'Publicar', icono: 'apoyo', medida: [360, 450] },
   { id: 'com-usuarios', tipo: 'usuarios', nombre: 'Usuarios', icono: 'comunidad', medida: [360, 360] },
   { id: 'mi-perfil', tipo: 'perfil', nombre: 'Mi perfil', icono: 'sapo', medida: [380, 420] },
-  { id: 'com-base', tipo: 'base', nombre: 'Base de datos', icono: 'molecula', medida: [580, 400] },
-  { id: 'com-documentos', tipo: 'carpeta', nombre: 'Documentos' },
-  { id: 'com-ejemplo', tipo: 'texto', nombre: 'Texto de ejemplo', carpeta: 'com-documentos', texto: 'Acá iría un documento que solo se lee desde adentro.' }
+  { id: 'com-base', tipo: 'base', nombre: 'Base de datos', icono: 'molecula', medida: [580, 400] }
 ];
 
 // Los alias del foro, todos inventados. cara: el nombre de un dibujo de iconos.js.

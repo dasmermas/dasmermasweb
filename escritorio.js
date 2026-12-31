@@ -280,7 +280,8 @@ const visores = {
   }
 };
 // Las ventanas del foro están en foro.js. repintar cambia el nombre y el dibujo de un icono del escritorio y de su ventana.
-const foroAbierto = foro({ crear, boton, parrafo, contar, abrir, repintar(id) {
+const salir = () => { sesion.cambiar(false); pasar(CONTENIDO); };
+const foroAbierto = foro({ salir, crear, boton, parrafo, contar, abrir, repintar(id) {
   const o = obra(id), v = abiertas.get(id);
   o.icono = foroAbierto.miCara();
   enGrilla.get(id)?.querySelector('img').replaceWith(crear('div', { innerHTML: grande(o.icono) }).firstChild);
@@ -343,7 +344,7 @@ function armar() {
   const enEscritorio = [...(contenido === COMUNIDAD ? [] : SISTEMA), ...contenido.filter(o => !o.carpeta)];
   $('#menu').replaceChildren(...enEscritorio.map(o => opcion(o.icono || o.tipo, o.nombre, () => abrir(o.id))),
     crear('hr'), opcion('reiniciar', 'Reiniciar', reiniciar));
-  if (contenido === COMUNIDAD) $('#menu').append(opcion('comunidad', 'Cerrar sesión', () => { sesion.cambiar(false); pasar(CONTENIDO); }));
+  if (contenido === COMUNIDAD) $('#menu').append(opcion('comunidad', 'Cerrar sesión', salir));
   enGrilla.clear();
   $('#iconos').replaceChildren();
   for (const o of enEscritorio) {
