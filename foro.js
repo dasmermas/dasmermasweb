@@ -36,7 +36,7 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
   const reloj = s => Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00';
   async function picos(p) {     // la forma de la onda, en 120 columnas
     if (p.picos) return p.picos;
-    const datos = await (await fetch(p.url)).arrayBuffer();
+    const datos = await ENMEMORIA.get(p.url).arrayBuffer();
     const onda = (await new OfflineAudioContext(1, 1, 22050).decodeAudioData(datos)).getChannelData(0);
     const paso = onda.length / 120, l = [];
     for (let i = 0; i < 120; i++) {
@@ -162,7 +162,7 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
       const texto = crear('textarea', { id: 'publicar-texto', className: 'campo', maxLength: LETRAS_POSTEO, rows: 2 });
       const quedan = crear('span'), aviso = crear('p', { className: 'aviso' }), previa = crear('div', { className: 'previa' });
       aviso.setAttribute('role', 'status');
-      const soltar = () => { if (elegido?.url.startsWith('blob:')) URL.revokeObjectURL(elegido.url); elegido = null; };
+      const soltar = () => { if (elegido?.url.startsWith('blob:')) { URL.revokeObjectURL(elegido.url); ENMEMORIA.delete(elegido.url); } elegido = null; };
       const mostrar = () => {
         previa.replaceChildren(...(elegido ? [elegido.tipo === 'imagen' ? crear('img', { src: elegido.url, alt: elegido.nombre }) : ver[elegido.tipo](elegido)]
           : [crear('p', { textContent: 'Suelta aquí un audio o una imagen' })]));
@@ -176,7 +176,7 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
         soltar();
         aviso.textContent = '';
         link.value = '';
-        elegido = { tipo, nombre: f.name, url: URL.createObjectURL(f) };
+        elegido = { tipo, nombre: f.name, url: enMemoria(f) };
         mostrar();
       };
       const publicar = boton('Publicar', () => {

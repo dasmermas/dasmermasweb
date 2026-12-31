@@ -36,6 +36,10 @@ const USUARIOS = [
   { id: 'u4', alias: 'tostador3000', sobre: 'Junto links útiles.', cara: 'tostadora', desde: 'octubre de 2026' }
 ];
 
+// Los archivos de la muestra viven en la memoria de esta pestaña: dirección -> archivo.
+const ENMEMORIA = new Map();
+function enMemoria(archivo) { const url = URL.createObjectURL(archivo); ENMEMORIA.set(url, archivo); return url; }
+
 // Los posteos del foro, también inventados. tipo: 'audio' | 'imagen' | 'link'. Hasta 140 letras de texto.
 const haceHoras = h => Date.now() - h * 3600000;
 const POSTEOS = [
@@ -66,7 +70,7 @@ function audioDeMuestra(cual) {
     }
     b.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 32000, true);
   }
-  return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+  return enMemoria(new Blob([b], { type: 'audio/wav' }));
 }
 function imagenDeMuestra(k) {
   const l = document.createElement('canvas'), x = l.getContext('2d');
