@@ -39,6 +39,7 @@ const disp = leerDispositivo();
 const abiertas = new Map();   // id -> { obra, el, limpiar }
 const merma = [];             // lo que se cerró, lo último primero
 let capa = 10;
+let contenido = CONTENIDO;    // lo que hay en el escritorio que se está viendo: CONTENIDO o COMUNIDAD
 const quieto = matchMedia('(prefers-reduced-motion:reduce)').matches;
 const U = parseFloat(getComputedStyle(document.documentElement).fontSize) / 10;   // tamaño de un píxel del diseño
 const BARRA = 30 * U;
@@ -59,7 +60,7 @@ Mantener el dedo apretado: pone o saca una bandera.
 ARRIBA
 A la izquierda, las minas que faltan marcar. A la derecha, los segundos. El sapo del medio empieza de nuevo. Si aparece la araña, perdiste. Si aparece la estrella, ganaste.` }
 ];
-const obra = id => SISTEMA.find(o => o.id === id) || OCULTAS.find(o => o.id === id) || CONTENIDO.find(o => o.id === id);
+const obra = id => SISTEMA.find(o => o.id === id) || OCULTAS.find(o => o.id === id) || contenido.find(o => o.id === id);
 
 // Ancho par y sin medios píxeles, para que la letra pixelada no salga borrosa.
 function nitido(t) {
@@ -148,6 +149,7 @@ function abrir(id) {
   const o = obra(id);
   if (!o) return;
   cerrarMenu();
+  if (o.tipo === 'puerta') return pasar(CONTENIDO);
   if (abiertas.has(id)) { alFrente(id); abiertas.get(id).el.focus({ preventScroll: true }); return; }
   const mando = (nombre, d, onclick) => {
     const b = crear('button', { className: 'alto', innerHTML: signo(d), title: nombre, onclick });
@@ -171,7 +173,7 @@ function abrir(id) {
   } else el.append(dentro);
   $('#ventanas').append(el);
   const n = abiertas.size, W = innerWidth, H = innerHeight - BARRA;
-  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], cancion: [320, 130], comunidad: [300, 362], buscaminas: [244, 352] }[o.tipo] || [450, 395];
+  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], cancion: [320, 130], comunidad: sesion.abierta ? [260, 130] : [300, 392], base: [420, 320], buscaminas: [244, 352] }[o.tipo] || [450, 395];
   const w = Math.min(ancho * U, W - 8), h = Math.min(o.tipo === 'arte' ? w * .83 + 28 * U : alto * U, H - 8);   // la del dibujo sigue su forma
   el.style.width = w + 'px'; el.style.height = h + 'px';
   const poner = (x, y) => {
@@ -209,7 +211,7 @@ const rejilla = lista => crear('div', { className: 'rejilla' }, ...lista.map(ico
 const parrafo = textContent => crear('p', { textContent });
 const visores = {
   merma(o, c) {
-    const fijos = CONTENIDO.filter(x => x.carpeta === 'merma');   // lo que vive en la papelera
+    const fijos = contenido.filter(x => x.carpeta === 'merma');   // lo que vive en la papelera
     contar(c, fijos.length + merma.length);
     c.replaceChildren(rejilla([...fijos, ...merma.map(obra)]));
     if (merma.length) c.append(crear('div', { className: 'fila' }, boton('Vaciar', () => { merma.length = 0; repintarMerma(); })));
@@ -230,22 +232,43 @@ const visores = {
     return () => ojo.disconnect();
   },
   carpeta(o, c) {
-    const l = CONTENIDO.filter(x => x.carpeta === o.id);
+    const l = contenido.filter(x => x.carpeta === o.id);
     contar(c, l.length);
     c.replaceChildren(rejilla(l));
   },
   buscaminas(o, c) { return buscaminas(c, () => abrir('ayuda-buscaminas'), () => festejar(abiertas.get(o.id).el, reiniciar)); },
   comunidad(o, c) {
-    // Falta conectar el servicio de cuentas. Hasta entonces los campos quedan apagados: acá no se pide ni se guarda ninguna clave.
-    const campo = (texto, type) => crear('label', {}, texto, crear('input', { type, className: 'campo' }));
-    const grupo = (titulo, ...hijos) => crear('fieldset', { disabled: true }, crear('legend', { textContent: titulo }), ...hijos);
     c.classList.add('gris');
+    if (sesion.abierta) return c.replaceChildren(parrafo('Ya estás dentro de la comunidad.'),
+      crear('div', { className: 'fila' }, boton('Volver', () => pasar(COMUNIDAD))));
+    const campo = (texto, type, value) => crear('label', {}, texto, crear('input', { type, value, readOnly: true, className: 'campo', autocomplete: 'off' }));
+    const grupo = (titulo, ...hijos) => crear('fieldset', {}, crear('legend', { textContent: titulo }), ...hijos);
+    const datos = () => [campo('Mail', 'email', sesion.mail), campo('Contraseña', 'password', 'ejemplo')];
+    const entrar = () => { sesion.cambiar(true); pasar(COMUNIDAD); };
     c.replaceChildren(
-      parrafo('Un lugar para las personas socias de Das Mermas.'),
-      grupo('Entrar', campo('Usuario', 'text'), campo('Contraseña', 'password'), boton('Entrar')),
-      grupo('Asociarme', campo('Mail', 'email'),
-        crear('label', { className: 'tilde' }, crear('input', { type: 'checkbox' }), 'Quiero recibir novedades por mail'), boton('Asociarme')),
-      parrafo('En construcción'));
+      parrafo('Muestra: los datos son inventados y no se guarda nada.'),
+      grupo('Entrar', ...datos(), boton('Entrar', entrar)),
+      grupo('Crear usuario', ...datos(),
+        crear('label', { className: 'tilde' }, crear('input', { type: 'checkbox' }), 'Quiero recibir novedades por mail'),
+        boton('Crear usuario', () => c.replaceChildren(
+          parrafo(`Te mandamos un mail a ${sesion.mail}. Ábrelo y confirma para entrar.`),
+          parrafo('En la muestra no se manda ningún mail. Este botón hace de cuenta que ya confirmaste:'),
+          crear('div', { className: 'fila' }, boton('Confirmar', entrar))))));
+  },
+  base(o, c) {
+    const buscar = crear('input', { type: 'search', className: 'campo', placeholder: 'Buscar' }), cuerpo = crear('tbody'), cuantos = parrafo('');
+    buscar.setAttribute('aria-label', 'Buscar');
+    const simple = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // sin tildes ni mayúsculas
+    const pintar = () => {
+      const l = o.filas.filter(f => simple(f.join(' ')).includes(simple(buscar.value.trim())));
+      cuerpo.replaceChildren(...l.map(f => crear('tr', {}, ...f.map(textContent => crear('td', { textContent })))));
+      cuantos.textContent = l.length === 1 ? '1 resultado' : `${l.length} resultados`;
+    };
+    buscar.oninput = pintar;
+    c.classList.add('gris');
+    c.replaceChildren(buscar, crear('div', { className: 'tabla campo' }, crear('table', {},
+      crear('thead', {}, crear('tr', {}, ...o.columnas.map(textContent => crear('th', { textContent })))), cuerpo)), cuantos);
+    pintar();
   },
   cancion(o, c) {
     const a = crear('audio', { src: o.archivo, controls: true, preload: 'metadata', muted: sonido.apagado });
@@ -258,7 +281,7 @@ const visores = {
     return () => v.pause();
   },
   foto(o, c) {
-    const grupo = CONTENIDO.filter(x => x.tipo === 'foto' && x.carpeta === o.carpeta);
+    const grupo = contenido.filter(x => x.tipo === 'foto' && x.carpeta === o.carpeta);
     let i = grupo.indexOf(o);
     const pinta = () => {
       const ir = d => () => { i = (i + d + grupo.length) % grupo.length; pinta(); };
@@ -270,12 +293,12 @@ const visores = {
 };
 
 /* ---------- Escritorio, menú y barra ---------- */
-function reiniciar() {
+function limpiarEscritorio() {
   cerrarMenu();
   [...abiertas.keys()].forEach(cerrar);
   merma.length = 0;
-  arrancar();
 }
+function reiniciar() { limpiarEscritorio(); arrancar(); }
 function cerrarMenu() {
   $('#menu').hidden = true;
   $('#inicio').className = 'alto';
@@ -288,10 +311,7 @@ $('#inicio').onclick = () => {
   $('#inicio').className = 'hundido';
   $('#inicio').setAttribute('aria-expanded', 'true');
 };
-const enEscritorio = [...SISTEMA, ...CONTENIDO.filter(o => !o.carpeta)];
 const opcion = (dibujo, texto, onclick) => { const b = crear('button', { innerHTML: chico(dibujo), onclick }); b.append(texto); return b; };
-$('#menu').append(...enEscritorio.map(o => opcion(o.icono || o.tipo, o.nombre, () => abrir(o.id))),
-  crear('hr'), opcion('reiniciar', 'Reiniciar', reiniciar));
 /* Los iconos se sueltan en una grilla invisible. Si el lugar está ocupado, van al libre más cercano.
    Cada visitante conserva su propio orden en su navegador. */
 const CELDA = 68 * U, MARGEN = [1 * U, 8 * U];
@@ -320,20 +340,44 @@ function ordenar(ultimo) {
     b.style.top = MARGEN[1] + f * CELDA + 'px';
   }
 }
-for (const o of enEscritorio) {
-  const b = icono(o);
-  enGrilla.set(o.id, b);
-  arrastrar(b, () => ({ x: b.offsetLeft, y: b.offsetTop }),
-    (x, y) => { b.style.left = x + 'px'; b.style.top = y + 'px'; b.classList.add('moviendo'); },
-    () => {
-      b.classList.remove('moviendo');
-      lugares[o.id] = [Math.round((b.offsetLeft - MARGEN[0]) / CELDA), Math.round((b.offsetTop - MARGEN[1]) / CELDA)];
-      ordenar(o.id);
-      try { localStorage.setItem('lugares', JSON.stringify(lugares)); } catch {}
-    });
-  $('#iconos').append(b);
+// Arma los iconos y el menú del escritorio que se está viendo.
+function armar() {
+  const enEscritorio = [...SISTEMA, ...contenido.filter(o => !o.carpeta)];
+  $('#menu').replaceChildren(...enEscritorio.map(o => opcion(o.icono || o.tipo, o.nombre, () => abrir(o.id))),
+    crear('hr'), opcion('reiniciar', 'Reiniciar', reiniciar));
+  if (contenido === COMUNIDAD) $('#menu').append(opcion('comunidad', 'Cerrar sesión', () => { sesion.cambiar(false); pasar(CONTENIDO); }));
+  enGrilla.clear();
+  $('#iconos').replaceChildren();
+  for (const o of enEscritorio) {
+    const b = icono(o);
+    enGrilla.set(o.id, b);
+    arrastrar(b, () => ({ x: b.offsetLeft, y: b.offsetTop }),
+      (x, y) => { b.style.left = x + 'px'; b.style.top = y + 'px'; b.classList.add('moviendo'); },
+      () => {
+        b.classList.remove('moviendo');
+        lugares[o.id] = [Math.round((b.offsetLeft - MARGEN[0]) / CELDA), Math.round((b.offsetTop - MARGEN[1]) / CELDA)];
+        ordenar(o.id);
+        try { localStorage.setItem('lugares', JSON.stringify(lugares)); } catch {}
+      });
+    $('#iconos').append(b);
+  }
+  ordenar();
 }
-ordenar();
+armar();
+// Va de un escritorio al otro con la misma rotura del inicio, sin repetir la BIOS.
+function pasar(destino) {
+  const caja = $('#arranque');
+  limpiarEscritorio();
+  $('#seguir').replaceChildren();
+  $('#fecha').textContent = '';
+  $('#lineas').textContent = `Mermas - ${destino === COMUNIDAD ? 'Comunidad' : '0000'}\n\n` + 'DAS MERMAS '.repeat(500);
+  caja.classList.add('roto');
+  caja.hidden = false;
+  contenido = destino;
+  armar();
+  romper(caja, quieto);
+  setTimeout(() => { caja.hidden = true; }, T_ROTURA);
+}
 addEventListener('resize', () => ordenar());
 document.addEventListener('pointerdown', e => {
   if (!e.target.closest('.icono')) document.querySelectorAll('.icono.sel').forEach(i => i.classList.remove('sel'));
