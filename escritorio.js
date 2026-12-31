@@ -185,7 +185,7 @@ function abrir(id) {
   } else el.append(dentro);
   $('#ventanas').append(el);
   const n = abiertas.size, W = innerWidth, H = innerHeight - BARRA;
-  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], comunidad: [300, 336], buscaminas: [244, 352] }[o.tipo] || [450, 395];
+  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], comunidad: [300, 336], buscaminas: [244, 352], pitch: [160, 140] }[o.tipo] || [450, 395];
   const w = Math.min(ancho * U, W - 8), h = Math.min(o.tipo === 'arte' ? w * .83 + 28 * U : alto * U, H - 8);   // la del dibujo sigue su forma
   el.style.width = w + 'px'; el.style.height = h + 'px';
   const poner = (x, y) => {
@@ -236,7 +236,7 @@ const lugar = id => id === ESCRITORIO.id ? ESCRITORIO : obra(id);
 const adentro = id => id === ESCRITORIO.id ? enEscritorio
   : id === 'merma' ? [...CONTENIDO.filter(x => x.carpeta === 'merma'), ...merma.map(obra)]   // lo que vive en la papelera y lo que se cerró
   : CONTENIDO.filter(x => x.carpeta === id);
-const TIPOS = { carpeta: 'Carpeta', merma: 'Papelera', texto: 'txt', arte: 'Dibujo', cancion: 'Canción', video: 'Video', foto: 'Foto', enlace: 'Enlace', comunidad: 'Programa', buscaminas: 'Juego' };
+const TIPOS = { carpeta: 'Carpeta', merma: 'Papelera', texto: 'txt', arte: 'Dibujo', cancion: 'Canción', video: 'Video', foto: 'Foto', enlace: 'Enlace', comunidad: 'Programa', buscaminas: 'Juego', pitch: 'Programa' };
 const pesoDe = o => {
   if (o.peso) return o.peso;
   const letras = o.texto || o.arte?.join('');
@@ -400,6 +400,44 @@ const visores = {
   },
   carpeta(o, c) { listar(c, adentro(o.id)); },
   buscaminas(o, c) { return buscaminas(c, () => abrir('ayuda-buscaminas'), () => festejar(abiertas.get(o.id).el, reiniciar)); },
+  pitch(o, c) {
+    // Una perilla de -135° a 135°. Se arrastra hacia arriba o la derecha para agudo, y al revés para grave.
+    const perilla = crear('div', { className: 'perilla', tabIndex: 0, title: 'Arrastra para cambiar el sonido. Doble clic: el original.' });
+    perilla.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25"/><g><path class="marca" d="M29.5 1.5h5v4h-5z"/><path d="M32 32V13"/></g></svg>';
+    perilla.setAttribute('role', 'slider');
+    perilla.setAttribute('aria-label', 'Pitch');
+    perilla.setAttribute('aria-valuemin', -TOPE_PITCH);
+    perilla.setAttribute('aria-valuemax', TOPE_PITCH);
+    const poner = (n, suena = true) => {
+      const antes = sonido.pitch;
+      sonido.pitch = entrePitch(n);
+      perilla.querySelector('g').style.transform = `rotate(${sonido.pitch / TOPE_PITCH * 135}deg)`;
+      perilla.setAttribute('aria-valuenow', sonido.pitch);
+      perilla.setAttribute('aria-valuetext', `${sonido.pitch} semitonos`);
+      if (!suena || sonido.pitch === antes) return;
+      try { localStorage.setItem('pitch', sonido.pitch); } catch {}
+      sonarGolpe();   // se escucha mientras se mueve
+    };
+    perilla.onpointerdown = e => {
+      if (e.button) return;
+      perilla.setPointerCapture(e.pointerId);
+      const x = e.clientX, y = e.clientY, base = sonido.pitch;
+      perilla.onpointermove = m => poner(base + (m.clientX - x + y - m.clientY) / (3 * U));
+    };
+    perilla.onlostpointercapture = () => { perilla.onpointermove = null; };
+    perilla.ondblclick = () => poner(0);
+    perilla.onkeydown = e => {
+      const paso = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 12, PageDown: -12 }[e.key];
+      const n = paso ? sonido.pitch + paso : { Home: -TOPE_PITCH, End: TOPE_PITCH }[e.key];
+      if (n === undefined) return;
+      e.preventDefault();
+      poner(n);
+    };
+    perilla.addEventListener('wheel', e => { e.preventDefault(); poner(sonido.pitch - Math.sign(e.deltaY)); }, { passive: false });
+    c.classList.add('justa');
+    c.replaceChildren(perilla, parrafo('pitch'));
+    poner(sonido.pitch, false);
+  },
   comunidad(o, c) {
     // Falta conectar el servicio de cuentas. Hasta entonces los campos quedan apagados: acá no se pide ni se guarda ninguna clave.
     const campo = (texto, type) => crear('label', {}, texto, crear('input', { type, className: 'campo' }));

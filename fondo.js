@@ -1,7 +1,9 @@
 // Fondo que rebota, como el de los DVD viejos, y el sonido general de la página.
 // A partir de la configuración de «dvd-Das Mermas.html»: misma velocidad, mismos colores.
-const sonido = { apagado: false, contexto: null };
-try { sonido.apagado = localStorage.getItem('silencio') === '1'; } catch {}
+const sonido = { apagado: false, contexto: null, pitch: 0 };   // pitch: semitonos, 0 es el sonido original
+const TOPE_PITCH = 24;   // dos octavas para cada lado
+const entrePitch = n => Math.max(-TOPE_PITCH, Math.min(TOPE_PITCH, Math.round(n) || 0));
+try { sonido.apagado = localStorage.getItem('silencio') === '1'; sonido.pitch = entrePitch(localStorage.getItem('pitch')); } catch {}
 function silenciar(si) {
   sonido.apagado = si;
   if (sonido.volumen) sonido.volumen.gain.value = si ? 0 : .2;
@@ -23,8 +25,13 @@ function golpear() {
   // Ni silenciado, ni mientras el escritorio está tapado por el inicio o por el final del Buscaminas.
   if ([...document.querySelectorAll('audio,video')].some(m => !m.paused)) return;   // no interrumpe la música
   if (sonido.apagado || !sonido.golpe || document.querySelector('#arranque:not([hidden]),#final')) return;
+  sonarGolpe();
+}
+function sonarGolpe() {
+  if (sonido.apagado || !sonido.golpe) return;
   const s = sonido.contexto.createBufferSource();
   s.buffer = sonido.golpe;
+  s.playbackRate.value = 2 ** (sonido.pitch / 12);
   s.connect(sonido.volumen);
   s.start();
 }

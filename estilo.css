@@ -182,3 +182,11 @@ a.boton:active{background:repeating-conic-gradient(#fff 0 25%,var(--gris) 0 50%)
 .clave{justify-content:center}
 .clave .campo{flex:none}
 .dentro .icono .mini{width:7.2rem;height:4.8rem;object-fit:contain;image-rendering:auto}
+.perilla{flex:none;width:6.4rem;height:6.4rem;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
+.perilla:active{cursor:grabbing}
+.perilla:focus-visible{outline-offset:0}
+.perilla svg{width:100%;height:100%;fill:#fff;stroke:#000;stroke-width:1}
+.perilla g{transform-origin:32px 32px}
+.perilla g path{stroke-width:2}
+.perilla .marca{fill:#1a9fe0;stroke:none}
+.perilla+p{margin-top:-.6rem}
