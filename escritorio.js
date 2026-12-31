@@ -95,7 +95,7 @@ function elemento(o, className, dibujo, alAbrir = abrir) {
 const desmarcar = () => document.querySelectorAll('.icono.sel,.renglon.sel').forEach(i => i.classList.remove('sel'));
 function icono(o, alAbrir) {
   const b = elemento(o, 'icono', dibujoDe(o, grande), alAbrir);
-  b.append(crear('span', { textContent: o.nombre }));
+  b.append(crear('span', { textContent: o.nombre.replace(/\.txt$/, '\u200b.txt') }));   // el renglón se corta antes del punto
   requestAnimationFrame(() => nitido(b.lastChild));
   return b;
 }
@@ -234,13 +234,15 @@ const lugar = id => id === ESCRITORIO.id ? ESCRITORIO : obra(id);
 const adentro = id => id === ESCRITORIO.id ? enEscritorio
   : id === 'merma' ? [...CONTENIDO.filter(x => x.carpeta === 'merma'), ...merma.map(obra)]   // lo que vive en la papelera y lo que se cerró
   : CONTENIDO.filter(x => x.carpeta === id);
-const TIPOS = { carpeta: 'Carpeta', merma: 'Papelera', texto: 'Texto', arte: 'Dibujo', cancion: 'Canción', video: 'Video', foto: 'Foto', enlace: 'Enlace', comunidad: 'Programa', buscaminas: 'Juego' };
+const TIPOS = { carpeta: 'Carpeta', merma: 'Papelera', texto: 'txt', arte: 'Dibujo', cancion: 'Canción', video: 'Video', foto: 'Foto', enlace: 'Enlace', comunidad: 'Programa', buscaminas: 'Juego' };
 const pesoDe = o => {
   if (o.peso) return o.peso;
   const letras = o.texto || o.arte?.join('');
   return letras ? `${Math.ceil(new Blob([letras]).size / 1024)} KB` : '';
 };
-const COLUMNAS = [['Nombre', o => o.nombre], ['Tamaño', pesoDe], ['Tipo', o => TIPOS[o.tipo] || ''], ['Fecha', o => o.fecha || '']];
+// Los archivos muestran su formato (mp3, jpg, txt); lo demás, qué es.
+const formato = o => o.archivo?.split('.').pop() || TIPOS[o.tipo] || '';
+const COLUMNAS = [['Nombre', o => o.nombre], ['Tamaño', pesoDe], ['Tipo', formato], ['Fecha', o => o.fecha || '']];
 let vista = 'iconos';   // cada visitante conserva la suya en su navegador
 try { if (localStorage.getItem('vista') === 'detalle') vista = 'detalle'; } catch {}
 let orden = [-1, 1];    // [columna, 1 o -1]. Con -1 queda el orden de contenido.js
