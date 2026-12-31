@@ -214,6 +214,7 @@ function ayudaAlLado(juego) {
 
 function cerrar(id) {
   const v = abiertas.get(id);
+  if (!v) return;   // ya se cerró junto con otra, como la ayuda con el juego
   v.limpiar?.();
   v.el.remove();
   abiertas.delete(id);
