@@ -1,9 +1,20 @@
 // Fondo que rebota, como el de los DVD viejos, y el sonido general de la página.
 // A partir de la configuración de «dvd-Das Mermas.html»: misma velocidad, mismos colores.
-const sonido = { apagado: false, contexto: null, pitch: 0 };   // pitch: semitonos, 0 es el sonido original
-const TOPE_PITCH = 24;   // dos octavas para cada lado
-const entrePitch = n => Math.max(-TOPE_PITCH, Math.min(TOPE_PITCH, Math.round(n) || 0));
-try { sonido.apagado = localStorage.getItem('silencio') === '1'; sonido.pitch = entrePitch(localStorage.getItem('pitch')); } catch {}
+const sonido = { apagado: false, contexto: null };
+try { sonido.apagado = localStorage.getItem('silencio') === '1'; } catch {}
+// Lo que se cambia en la ventana DM. Cada visitante conserva lo suyo en su navegador.
+const DM = {
+  pitch: 0,        // semitonos: 0 es el sonido original, hasta dos octavas para cada lado
+  velocidad: 0,    // cada 6 puntos, el doble o la mitad: de un cuarto a cuatro veces
+  azar: 0,         // 1: un pitch distinto en cada golpe
+  alGolpear() {}   // la ventana lo usa para mover la perilla
+};
+const TOPES = { pitch: 24, velocidad: 12, azar: 1 };
+function ajustar(cual, n) {
+  DM[cual] = Math.max(-TOPES[cual], Math.min(TOPES[cual], Math.round(n) || 0));
+  try { localStorage.setItem(`dm-${cual}`, DM[cual]); } catch {}
+}
+for (const cual in TOPES) try { ajustar(cual, localStorage.getItem(`dm-${cual}`)); } catch {}
 function silenciar(si) {
   sonido.apagado = si;
   if (sonido.volumen) sonido.volumen.gain.value = si ? 0 : .2;
@@ -25,13 +36,15 @@ function golpear() {
   // Ni silenciado, ni mientras el escritorio está tapado por el inicio o por el final del Buscaminas.
   if ([...document.querySelectorAll('audio,video')].some(m => !m.paused)) return;   // no interrumpe la música
   if (sonido.apagado || !sonido.golpe || document.querySelector('#arranque:not([hidden]),#final')) return;
-  sonarGolpe();
+  const pitch = DM.azar ? Math.round((Math.random() * 2 - 1) * TOPES.pitch) : DM.pitch;
+  sonarGolpe(pitch);
+  DM.alGolpear(pitch);
 }
-function sonarGolpe() {
+function sonarGolpe(pitch) {
   if (sonido.apagado || !sonido.golpe) return;
   const s = sonido.contexto.createBufferSource();
   s.buffer = sonido.golpe;
-  s.playbackRate.value = 2 ** (sonido.pitch / 12);
+  s.playbackRate.value = 2 ** (pitch / 12);
   s.connect(sonido.volumen);
   s.start();
 }
@@ -40,7 +53,7 @@ function rebotar(lienzo, altoBarra) {
   const COLORES = ['#00ffff', '#ff00ff', '#39ff14', '#ffe800', '#ff4500', '#00bfff', '#ff6ec7', '#00ff88', '#bf5fff', '#ff3131'];
   const VELOCIDAD = 120;   // píxeles por segundo en una pantalla de 1280 de ancho
   const pincel = lienzo.getContext('2d'), dibujo = new Image();
-  let color, ancho, alto, x, y, dx, dy, antes;
+  let color, ancho, alto, x, y, dx, dy, antes, baseAntes = VELOCIDAD;
   function pintar() {
     color = COLORES.filter(c => c !== color)[Math.random() * (COLORES.length - 1) | 0];
     pincel.globalCompositeOperation = 'copy';
@@ -65,8 +78,11 @@ function rebotar(lienzo, altoBarra) {
   // Con «Reducir movimiento» activado en el celular va más lento, pero no se queda quieto.
   const calma = matchMedia('(prefers-reduced-motion:reduce)');
   function mover(ahora) {
-    const s = Math.max(0, Math.min(50, ahora - (antes ?? ahora))) / 1000, base = VELOCIDAD * Math.max(.6, innerWidth / 1280) * (calma.matches ? .4 : 1);
+    const s = Math.max(0, Math.min(50, ahora - (antes ?? ahora))) / 1000, base = VELOCIDAD * Math.max(.6, innerWidth / 1280) * (calma.matches ? .4 : 1) * 2 ** (DM.velocidad / 6);
     antes = ahora;
+    dx *= base / baseAntes;   // si se movió la perilla, cambia en el momento
+    dy *= base / baseAntes;
+    baseAntes = base;
     const ix = iman.x - x - ancho / 2, iy = iman.y - y - alto / 2, lejos = Math.hypot(ix, iy);
     let ganas = Math.max(0, Math.min(1, 2 - (performance.now() - iman.cuando) / 1500));
     // Con el menú Inicio abierto no atrae, y tampoco sobre una ventana o la barra.

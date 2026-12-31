@@ -189,4 +189,5 @@ a.boton:active{background:repeating-conic-gradient(#fff 0 25%,var(--gris) 0 50%)
 .perilla g{transform-origin:32px 32px}
 .perilla g path{stroke-width:2}
 .perilla .marca{fill:#1a9fe0;stroke:none}
-.perilla+p{margin-top:-.6rem}
+.perilla+p{margin-top:.2rem;text-align:center}
+.perillas{display:flex;gap:1.6rem}

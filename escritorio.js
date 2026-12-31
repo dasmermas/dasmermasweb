@@ -57,6 +57,7 @@ Clic derecho: pone o saca una bandera donde crees que hay una mina.
 EN EL CELULAR
 Un toque: descubre la casilla.
 Mantener el dedo apretado: pone o saca una bandera.` },
+  { id: 'dm', tipo: 'dm', nombre: 'DM', icono: 'pitch', medida: [196, 170] },   // sonido y velocidad del fondo
   { id: 'configuracion', tipo: 'texto', nombre: 'Configuración', icono: 'configuracion', medida: [240, 100], texto: 'Sin autorización', dura: 2000 },   // se cierra sola
   { id: 'clave', tipo: 'clave', nombre: '', icono: 'ventana', medida: [240, 80], clave: 'Olat', abre: 'novedades' },   // mayúsculas o minúsculas da igual
   { id: 'novedades', tipo: 'texto', nombre: '666', icono: 'ventana', medida: [300, 120],
@@ -185,7 +186,7 @@ function abrir(id) {
   } else el.append(dentro);
   $('#ventanas').append(el);
   const n = abiertas.size, W = innerWidth, H = innerHeight - BARRA;
-  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], comunidad: [300, 336], buscaminas: [244, 352], pitch: [160, 140] }[o.tipo] || [450, 395];
+  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], comunidad: [300, 336], buscaminas: [244, 352] }[o.tipo] || [450, 395];
   const w = Math.min(ancho * U, W - 8), h = Math.min(o.tipo === 'arte' ? w * .83 + 28 * U : alto * U, H - 8);   // la del dibujo sigue su forma
   el.style.width = w + 'px'; el.style.height = h + 'px';
   const poner = (x, y) => {
@@ -236,7 +237,7 @@ const lugar = id => id === ESCRITORIO.id ? ESCRITORIO : obra(id);
 const adentro = id => id === ESCRITORIO.id ? enEscritorio
   : id === 'merma' ? [...CONTENIDO.filter(x => x.carpeta === 'merma'), ...merma.map(obra)]   // lo que vive en la papelera y lo que se cerró
   : CONTENIDO.filter(x => x.carpeta === id);
-const TIPOS = { carpeta: 'Carpeta', merma: 'Papelera', texto: 'txt', arte: 'Dibujo', cancion: 'Canción', video: 'Video', foto: 'Foto', enlace: 'Enlace', comunidad: 'Programa', buscaminas: 'Juego', pitch: 'Programa' };
+const TIPOS = { carpeta: 'Carpeta', merma: 'Papelera', texto: 'txt', arte: 'Dibujo', cancion: 'Canción', video: 'Video', foto: 'Foto', enlace: 'Enlace', comunidad: 'Programa', buscaminas: 'Juego' };
 const pesoDe = o => {
   if (o.peso) return o.peso;
   const letras = o.texto || o.arte?.join('');
@@ -319,6 +320,43 @@ function rama(id) {
   return li;
 }
 const parrafo = textContent => crear('p', { textContent });
+// Una perilla de -135° a 135° para un ajuste de DM (fondo.js). Se arrastra hacia arriba o la derecha para subir, y al revés para bajar.
+function perilla(cual, alCambiar = () => {}) {
+  const tope = TOPES[cual], p = crear('div', { className: 'perilla', tabIndex: 0, title: 'Arrastra para cambiar. Doble clic: como al principio.' });
+  p.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25"/><g><path class="marca" d="M29.5 1.5h5v4h-5z"/><path d="M32 32V13"/></g></svg>';
+  p.setAttribute('role', 'slider');
+  p.setAttribute('aria-label', cual);
+  p.setAttribute('aria-valuemin', -tope);
+  p.setAttribute('aria-valuemax', tope);
+  const girar = n => {
+    p.querySelector('g').style.transform = `rotate(${n / tope * 135}deg)`;
+    p.setAttribute('aria-valuenow', n);
+  };
+  const poner = n => {
+    const antes = DM[cual];
+    ajustar(cual, n);
+    girar(DM[cual]);
+    if (DM[cual] !== antes) alCambiar();
+  };
+  p.onpointerdown = e => {
+    if (e.button) return;
+    p.setPointerCapture(e.pointerId);
+    const x = e.clientX, y = e.clientY, base = DM[cual], paso = 72 * U / tope;   // 144 píxeles de punta a punta
+    p.onpointermove = m => poner(base + (m.clientX - x + y - m.clientY) / paso);
+  };
+  p.onlostpointercapture = () => { p.onpointermove = null; };
+  p.ondblclick = () => poner(0);
+  p.onkeydown = e => {
+    const paso = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key];
+    const n = paso ? DM[cual] + paso : { Home: -tope, End: tope }[e.key];
+    if (n === undefined) return;
+    e.preventDefault();
+    poner(n);
+  };
+  p.addEventListener('wheel', e => { e.preventDefault(); poner(DM[cual] - Math.sign(e.deltaY)); }, { passive: false });
+  girar(DM[cual]);
+  return Object.assign(crear('div', {}, p, parrafo(cual)), { girar });
+}
 const visores = {
   merma(o, c) {
     listar(c, adentro('merma'));
@@ -400,43 +438,22 @@ const visores = {
   },
   carpeta(o, c) { listar(c, adentro(o.id)); },
   buscaminas(o, c) { return buscaminas(c, () => abrir('ayuda-buscaminas'), () => festejar(abiertas.get(o.id).el, reiniciar)); },
-  pitch(o, c) {
-    // Una perilla de -135° a 135°. Se arrastra hacia arriba o la derecha para agudo, y al revés para grave.
-    const perilla = crear('div', { className: 'perilla', tabIndex: 0, title: 'Arrastra para cambiar el sonido. Doble clic: el original.' });
-    perilla.innerHTML = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="25"/><g><path class="marca" d="M29.5 1.5h5v4h-5z"/><path d="M32 32V13"/></g></svg>';
-    perilla.setAttribute('role', 'slider');
-    perilla.setAttribute('aria-label', 'Pitch');
-    perilla.setAttribute('aria-valuemin', -TOPE_PITCH);
-    perilla.setAttribute('aria-valuemax', TOPE_PITCH);
-    const poner = (n, suena = true) => {
-      const antes = sonido.pitch;
-      sonido.pitch = entrePitch(n);
-      perilla.querySelector('g').style.transform = `rotate(${sonido.pitch / TOPE_PITCH * 135}deg)`;
-      perilla.setAttribute('aria-valuenow', sonido.pitch);
-      perilla.setAttribute('aria-valuetext', `${sonido.pitch} semitonos`);
-      if (!suena || sonido.pitch === antes) return;
-      try { localStorage.setItem('pitch', sonido.pitch); } catch {}
-      sonarGolpe();   // se escucha mientras se mueve
+  dm(o, c) {
+    const azar = boton('Aleatorio', () => prender(!DM.azar));
+    const prender = si => {
+      ajustar('azar', si ? 1 : 0);
+      azar.className = `boton ${DM.azar ? 'hundido' : 'alto'}`;
+      azar.setAttribute('aria-pressed', !!DM.azar);
+      pitch.girar(DM.pitch);
     };
-    perilla.onpointerdown = e => {
-      if (e.button) return;
-      perilla.setPointerCapture(e.pointerId);
-      const x = e.clientX, y = e.clientY, base = sonido.pitch;
-      perilla.onpointermove = m => poner(base + (m.clientX - x + y - m.clientY) / (3 * U));
-    };
-    perilla.onlostpointercapture = () => { perilla.onpointermove = null; };
-    perilla.ondblclick = () => poner(0);
-    perilla.onkeydown = e => {
-      const paso = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 12, PageDown: -12 }[e.key];
-      const n = paso ? sonido.pitch + paso : { Home: -TOPE_PITCH, End: TOPE_PITCH }[e.key];
-      if (n === undefined) return;
-      e.preventDefault();
-      poner(n);
-    };
-    perilla.addEventListener('wheel', e => { e.preventDefault(); poner(sonido.pitch - Math.sign(e.deltaY)); }, { passive: false });
-    c.classList.add('justa');
-    c.replaceChildren(perilla, parrafo('pitch'));
-    poner(sonido.pitch, false);
+    azar.title = 'Un pitch distinto en cada golpe';
+    // Al tocar la perilla de pitch se apaga el aleatorio: vale lo que se elige.
+    const pitch = perilla('pitch', () => { if (DM.azar) prender(false); sonarGolpe(DM.pitch); });
+    c.classList.add('justa', 'dm');
+    c.replaceChildren(crear('div', { className: 'perillas' }, pitch, perilla('velocidad')), azar);
+    prender(DM.azar);
+    DM.alGolpear = n => { if (DM.azar) pitch.girar(n); };
+    return () => { DM.alGolpear = () => {}; };
   },
   comunidad(o, c) {
     // Falta conectar el servicio de cuentas. Hasta entonces los campos quedan apagados: acá no se pide ni se guarda ninguna clave.
@@ -537,7 +554,7 @@ $('#inicio').onclick = () => {
 const enEscritorio = [...SISTEMA, ...CONTENIDO.filter(o => !o.carpeta)];
 const opcion = (dibujo, texto, onclick) => { const b = crear('button', { innerHTML: chico(dibujo), onclick }); b.append(texto); return b; };
 $('#menu').append(...enEscritorio.map(o => opcion(o.icono || o.tipo, o.nombre, () => abrir(o.id))),
-  crear('hr'), opcion('explorador', 'Explorador', () => explorar(ESCRITORIO.id)), opcion('configuracion', 'Configuración', () => abrir('configuracion')), opcion('reiniciar', 'Reiniciar', reiniciar));
+  crear('hr'), opcion('explorador', 'Explorador', () => explorar(ESCRITORIO.id)), opcion('pitch', 'DM', () => abrir('dm')), opcion('configuracion', 'Configuración', () => abrir('configuracion')), opcion('reiniciar', 'Reiniciar', reiniciar));
 /* Los iconos se sueltan en una grilla invisible. Si el lugar está ocupado, van al libre más cercano.
    Cada visitante conserva su propio orden en su navegador. */
 const CELDA = 68 * U, MARGEN = [1 * U, 8 * U];

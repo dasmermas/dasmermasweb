@@ -1,6 +1,6 @@
 // AQUÍ VAN TUS OBRAS. Es el único archivo que hay que tocar para sumar cosas.
 //
-// tipo:    'cancion' | 'video' | 'foto' | 'texto' | 'carpeta' | 'arte' | 'enlace' | 'comunidad' | 'buscaminas' | 'pitch'
+// tipo:    'cancion' | 'video' | 'foto' | 'texto' | 'carpeta' | 'arte' | 'enlace' | 'comunidad' | 'buscaminas'
 // archivo: dónde está el archivo (mp3 para canciones, mp4 para videos, jpg o png para fotos)
 // texto:   lo que se lee, solo para tipo 'texto'
 // arte:    dibujos hechos con letras, solo para tipo 'arte' (están en arte.js)
@@ -29,7 +29,6 @@ const CONTENIDO = [
   { id: 'panol', tipo: 'carpeta', nombre: 'Pañol', icono: 'panol' },   // lo de adentro está en panol.js
   { id: 'comunidad', tipo: 'comunidad', nombre: 'Comunidad' },
   { id: 'buscaminas', tipo: 'buscaminas', nombre: 'BM' },
-  { id: 'pitch', tipo: 'pitch', nombre: 'Pitch' },   // cambia el sonido del fondo cuando rebota
   { id: 'apoyo', tipo: 'carpeta', nombre: 'Apoyo', icono: 'apoyo' },
   { id: 'cd', tipo: 'enlace', nombre: 'CD físico', icono: 'pilar', url: 'https://www.instagram.com/pilardiscos/', carpeta: 'apoyo' },
   // Cuando esté la tienda: cambiar tipo a 'enlace' y poner url en lugar de texto y medida.
