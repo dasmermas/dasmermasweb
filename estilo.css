@@ -131,7 +131,7 @@ img{image-rendering:pixelated}
 /* El foro de Comunidad (foro.js) */
 .foro .campo{border:0;border-radius:0;font:inherit;color:inherit}
 .foro input.campo{height:2.2rem;padding:0 .6rem}
-.foro textarea{height:4.2rem;padding:.5rem .6rem;resize:none;flex:none}
+.foro textarea.campo{height:4.2rem;padding:.5rem .6rem;resize:none;flex:none}
 .foro .boton{flex:none}
 .foro .boton:disabled{color:var(--medio);text-shadow:var(--p) var(--p) #fff}
 .explorador .dentro.foro{padding:0 .2rem .2rem;gap:0}

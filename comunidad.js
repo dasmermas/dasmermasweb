@@ -29,7 +29,7 @@ const COMUNIDAD = [
 
 // Las personas del foro, todas inventadas. cara: el nombre de un dibujo de iconos.js.
 const USUARIOS = [
-  { id: 'yo', alias: 'alias_ejemplo', sobre: 'Este es tu perfil de muestra.', cara: 'sapo', desde: 'diciembre de 2026' },
+  { id: 'yo', alias: 'ejemplo', sobre: 'Este es tu perfil de muestra.', cara: 'sapo', desde: 'diciembre de 2026' },
   { id: 'u1', alias: 'ostra_mutante', sobre: 'Grabo motores y heladeras.', cara: 'ostra', desde: 'marzo de 2026' },
   { id: 'u2', alias: 'cinta.vieja', sobre: 'Samples de casete.', cara: 'discos', desde: 'mayo de 2026' },
   { id: 'u3', alias: 'pixelina', sobre: 'Imágenes rotas a propósito.', cara: 'arana', desde: 'julio de 2026' },

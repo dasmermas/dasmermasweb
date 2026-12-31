@@ -264,6 +264,7 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
           if (!/^[\p{L}\p{N}_.-]{3,20}$/u.test(nuevo)) { aviso.textContent = 'El alias lleva de 3 a 20 letras o números, sin espacios.'; return; }
           if (USUARIOS.some(x => x !== u && simple(x.alias) === simple(nuevo))) { aviso.textContent = 'Ese alias ya lo usa otra persona.'; return; }
           Object.assign(u, { alias: nuevo, sobre: sobre.value.trim(), cara: elegida });
+          if (u.id === YO) sesion.alias = nuevo;
           editando = false;
           repintar('perfil-' + YO);
           avisar();
