@@ -10,6 +10,7 @@
 // medida:  ancho y alto de la ventana, si hace falta otro tamaño
 // original: el nombre con que se descarga el archivo
 // liviana: una copia chica de la foto, para mirarla más rápido
+// mini:    una copia muy chica, que hace de icono de la foto
 // peso:    lo que se lee en la columna Tamaño de la vista detalle, por ejemplo '4,2 MB'
 // fecha:   lo que se lee en la columna Fecha, por ejemplo '12/03/2026'
 // carpeta: el id de la carpeta donde se guarda. Sin carpeta, queda en el escritorio.

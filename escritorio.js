@@ -94,7 +94,8 @@ function elemento(o, className, dibujo, alAbrir = abrir) {
 }
 const desmarcar = () => document.querySelectorAll('.icono.sel,.renglon.sel').forEach(i => i.classList.remove('sel'));
 function icono(o, alAbrir) {
-  const b = elemento(o, 'icono', dibujoDe(o, grande), alAbrir);
+  const mini = o.mini && `<img class="mini" src="${o.mini}" alt="" draggable="false">`;
+  const b = elemento(o, 'icono', mini || dibujoDe(o, grande), alAbrir);
   b.append(crear('span', { textContent: o.nombre.replace(/\.txt$/, '\u200b.txt') }));   // el renglón se corta antes del punto
   requestAnimationFrame(() => nitido(b.lastChild));
   return b;

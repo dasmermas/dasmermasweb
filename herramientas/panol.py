@@ -85,6 +85,10 @@ def main(origen, vectores):
                 im = ImageOps.exif_transpose(Image.open(f)).convert('RGB')
                 im.thumbnail((1200, 1200))
                 im.save(RAIZ / o['liviana'], quality=82, method=6)
+                o['mini'] = f'panol/{base}/{simple(corto)}-mini.webp'   # la que se ve en la vista de iconos
+                usados.add(o['mini'])
+                im.thumbnail((216, 144))
+                im.save(RAIZ / o['mini'], quality=75, method=6)
             obras.append(o)
 
     for carpeta in sorted(p for p in Path(origen).iterdir() if p.is_dir()):
