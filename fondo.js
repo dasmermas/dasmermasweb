@@ -54,8 +54,10 @@ function rebotar(lienzo, altoBarra) {
   const iman = { x: 0, y: 0, cuando: -1e9 }, ALCANCE = 420, FUERZA = 700;
   addEventListener('pointermove', e => { if (e.pointerType !== 'touch') Object.assign(iman, { x: e.clientX, y: e.clientY, cuando: performance.now() }); });
   document.documentElement.addEventListener('pointerleave', () => { iman.cuando = -1e9; });
+  // Con «Reducir movimiento» activado en el celular va más lento, pero no se queda quieto.
+  const calma = matchMedia('(prefers-reduced-motion:reduce)');
   function mover(ahora) {
-    const s = Math.min(50, ahora - (antes ?? ahora)) / 1000, base = VELOCIDAD * Math.max(.6, innerWidth / 1280);
+    const s = Math.max(0, Math.min(50, ahora - (antes ?? ahora))) / 1000, base = VELOCIDAD * Math.max(.6, innerWidth / 1280) * (calma.matches ? .4 : 1);
     antes = ahora;
     const ix = iman.x - x - ancho / 2, iy = iman.y - y - alto / 2, lejos = Math.hypot(ix, iy);
     let ganas = Math.max(0, Math.min(1, 2 - (performance.now() - iman.cuando) / 1500));
@@ -78,10 +80,10 @@ function rebotar(lienzo, altoBarra) {
     let toco = false;
     if (x <= 0 || x >= maxX) { dx = x <= 0 ? Math.abs(dx) : -Math.abs(dx); x = Math.max(0, Math.min(maxX, x)); toco = true; }
     if (y <= 0 || y >= maxY) { dy = y <= 0 ? Math.abs(dy) : -Math.abs(dy); y = Math.max(0, Math.min(maxY, y)); toco = true; }
-    if (toco) { pintar(); golpear(); }
+    if (toco) { pintar(); try { golpear(); } catch {} }   // si falla el sonido, el fondo sigue
     lienzo.style.transform = `translate(${x}px,${y}px)`;
-    if (!matchMedia('(prefers-reduced-motion:reduce)').matches) requestAnimationFrame(mover);
   }
+  function cuadro(ahora) { requestAnimationFrame(cuadro); mover(ahora); }
   dibujo.onload = () => {
     medir();
     const angulo = (30 + Math.random() * 20) * Math.PI / 180, signo = () => Math.random() < .5 ? -1 : 1;
@@ -90,7 +92,9 @@ function rebotar(lienzo, altoBarra) {
     x = 1 + Math.random() * Math.max(0, innerWidth - ancho - 2);
     y = 1 + Math.random() * Math.max(0, innerHeight - altoBarra - alto - 2);
     addEventListener('resize', medir);
-    requestAnimationFrame(mover);
+    requestAnimationFrame(cuadro);
+    // Si el navegador deja de dar cuadros (ahorro de batería), sigue con un reloj común.
+    setInterval(() => { if (!document.hidden && performance.now() - antes > 200) mover(performance.now()); }, 50);
   };
   dibujo.src = 'fondo.webp';
 }

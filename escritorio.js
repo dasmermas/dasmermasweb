@@ -69,6 +69,9 @@ function nitido(t) {
   t.style.cssText = `width:${Math.ceil(r.width / 2) * 2}px;text-align:left`;
 }
 document.fonts.ready.then(() => document.querySelectorAll('.icono span').forEach(nitido));
+// Con qué se tocó lo último: dedo, ratón o lápiz. Se anota al apoyar, porque en muchos iPhone el clic no lo dice.
+let toque = '';
+addEventListener('pointerdown', e => { toque = e.pointerType; }, true);
 function icono(o) {
   const b = crear(o.url ? 'a' : 'button', { className: 'icono', innerHTML: o.logo ? logo(o.logo) : grande(o.icono || o.tipo), title: o.nombre });
   b.append(crear('span', { textContent: o.nombre }));
@@ -80,7 +83,7 @@ function icono(o) {
   }
   // Con ratón: un clic marca y dos abren. Con el dedo o el teclado se abre directo.
   b.onclick = e => {
-    if (e.detail === 0 || e.pointerType === 'touch') return abrir(o.id);
+    if (e.detail === 0 || toque !== 'mouse') return abrir(o.id);
     document.querySelectorAll('.icono.sel').forEach(i => i.classList.remove('sel'));
     b.classList.add('sel');
   };
@@ -97,7 +100,7 @@ function arrastrar(asa, inicio, mover, alSoltar) {
     let movido = false;
     const seguir = m => {
       if (m.pointerId !== e.pointerId) return;
-      if (!movido && Math.hypot(m.clientX - x, m.clientY - y) < 6) return;
+      if (!movido && Math.hypot(m.clientX - x, m.clientY - y) < (e.pointerType === 'mouse' ? 6 : 12))   // el dedo tiembla más return;
       if (!movido) { movido = true; asa.setPointerCapture(e.pointerId); }
       mover(base.x + m.clientX - x, base.y + m.clientY - y);
     };
