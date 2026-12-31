@@ -82,6 +82,7 @@ function imagenDeMuestra(k) {
 // Si la persona ya entró. En la muestra se recuerda solo en este navegador.
 const sesion = {
   mail: 'ejemplo@dasmermas.org',
+  alias: 'ejemplo',   // el nombre que ven los demás; el mail no se muestra a nadie
   abierta: false,
   cambiar(si) {
     this.abierta = si;
