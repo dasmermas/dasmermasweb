@@ -5,7 +5,7 @@ try { sonido.apagado = localStorage.getItem('silencio') === '1'; } catch {}
 // Lo que se cambia en la ventana DM. Cada visitante conserva lo suyo en su navegador.
 const DM = {
   pitch: 0,        // semitonos: 0 es el sonido original, hasta dos octavas para cada lado
-  velocidad: 0,    // cada 6 puntos, el doble o la mitad: de un cuarto a cuatro veces
+  velocidad: 0,    // 0 es la normal; al mínimo queda quieto y al máximo va 8 veces más rápido
   azar: 0,         // 1: un pitch distinto en cada golpe
   alGolpear() {}   // la ventana lo usa para mover la perilla
 };
@@ -53,7 +53,7 @@ function rebotar(lienzo, altoBarra) {
   const COLORES = ['#00ffff', '#ff00ff', '#39ff14', '#ffe800', '#ff4500', '#00bfff', '#ff6ec7', '#00ff88', '#bf5fff', '#ff3131'];
   const VELOCIDAD = 120;   // píxeles por segundo en una pantalla de 1280 de ancho
   const pincel = lienzo.getContext('2d'), dibujo = new Image();
-  let color, ancho, alto, x, y, dx, dy, antes, baseAntes = VELOCIDAD;
+  let color, ancho, alto, x, y, dx, dy, antes;
   function pintar() {
     color = COLORES.filter(c => c !== color)[Math.random() * (COLORES.length - 1) | 0];
     pincel.globalCompositeOperation = 'copy';
@@ -78,11 +78,8 @@ function rebotar(lienzo, altoBarra) {
   // Con «Reducir movimiento» activado en el celular va más lento, pero no se queda quieto.
   const calma = matchMedia('(prefers-reduced-motion:reduce)');
   function mover(ahora) {
-    const s = Math.max(0, Math.min(50, ahora - (antes ?? ahora))) / 1000, base = VELOCIDAD * Math.max(.6, innerWidth / 1280) * (calma.matches ? .4 : 1) * 2 ** (DM.velocidad / 6);
+    const s = Math.max(0, Math.min(50, ahora - (antes ?? ahora))) / 1000, base = VELOCIDAD * Math.max(.6, innerWidth / 1280) * (calma.matches ? .4 : 1);
     antes = ahora;
-    dx *= base / baseAntes;   // si se movió la perilla, cambia en el momento
-    dy *= base / baseAntes;
-    baseAntes = base;
     const ix = iman.x - x - ancho / 2, iy = iman.y - y - alto / 2, lejos = Math.hypot(ix, iy);
     let ganas = Math.max(0, Math.min(1, 2 - (performance.now() - iman.cuando) / 1500));
     // Con el menú Inicio abierto no atrae, y tampoco sobre una ventana o la barra.
@@ -100,8 +97,9 @@ function rebotar(lienzo, altoBarra) {
     if (!ganas && Math.abs(dx) < base * .35) dx += (dx < 0 ? -1 : 1) * base * s;
     if (!ganas && Math.abs(dy) < base * .35) dy += (dy < 0 ? -1 : 1) * base * s;
     const maxX = Math.max(0, innerWidth - ancho), maxY = Math.max(0, innerHeight - altoBarra - alto);
-    x += dx * s;
-    y += dy * s;
+    const perilla = DM.velocidad / TOPES.velocidad, ritmo = perilla < 0 ? 1 + perilla : 8 ** perilla;
+    x += dx * s * ritmo;
+    y += dy * s * ritmo;
     let toco = false;
     if (x <= 0 || x >= maxX) { dx = x <= 0 ? Math.abs(dx) : -Math.abs(dx); x = Math.max(0, Math.min(maxX, x)); toco = true; }
     if (y <= 0 || y >= maxY) { dy = y <= 0 ? Math.abs(dy) : -Math.abs(dy); y = Math.max(0, Math.min(maxY, y)); toco = true; }
