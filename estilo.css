@@ -185,9 +185,32 @@ img{image-rendering:pixelated}
 .cabeza{flex:none;display:flex;align-items:center;gap:1.2rem;padding:1.2rem;background:var(--gris)}
 .cabeza>div{flex:1}
 .edicion{display:flex;flex-direction:column;gap:.8rem}
+.edicion .tilde{display:flex!important;gap:.6rem}.edicion .tilde input{width:1.3rem;height:1.3rem;margin:0}
 .edicion label{display:grid;grid-template-columns:8rem 1fr;align-items:center}
 .caras{display:flex;flex-wrap:wrap;gap:.3rem}
 .caras button{padding:.5rem}
 .negro.grande-foro{padding:0}
 .grande-foro>img{image-rendering:auto}
 @media(pointer:coarse){.foro .campo{font-size:16px}.filtros button,.foro .boton{min-height:2.9rem}}
+.gris select.campo{padding:0 .3rem;-webkit-appearance:none;appearance:none;background:#fff linear-gradient(45deg,#0000 50%,#000 50%) no-repeat right .9rem center/.5rem .5rem}
+.gris select.campo:disabled{background:var(--gris)}
+.vinculos{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;padding:0 1.2rem 1rem;background:var(--gris)}
+.vinculos button{display:flex;align-items:center;gap:.5rem;min-height:2.3rem;padding:0 .8rem}
+.base{flex:1;display:flex;flex-wrap:wrap;gap:.6rem;min-height:0}
+.base .campo{height:100%;padding:var(--p2);overflow:auto}
+.arbol{flex:1 1 15rem;max-width:18rem}
+.base .tabla{flex:3 1 28rem}
+.arbol button{display:flex;justify-content:space-between;gap:.6rem;width:100%;min-height:1.9rem;padding:.15rem .6rem;text-align:left}
+.arbol .tronco{font-weight:700}
+.arbol .hoja{padding-left:1.8rem}
+.arbol .vacia{color:#707070}
+.arbol button:hover,.base tbody tr:hover{background:var(--lima)}
+.arbol .activa,.arbol .activa:hover{background:#000;color:#fff}
+.base th{padding:0}
+.base th button{width:100%;padding:.2rem .6rem;text-align:left;white-space:nowrap;font-weight:700}
+.base th[aria-sort=ascending] button::after{content:' ▲'}
+.base th[aria-sort=descending] button::after{content:' ▼'}
+.ficha{display:flex;align-items:center;gap:.6rem;text-align:left}
+.ficha img{width:1.6rem;height:1.6rem}
+.dentro.suelto{padding:0}
+@media(max-width:600px){.base{flex-direction:column;flex-wrap:nowrap}.arbol{flex:0 0 38%;max-width:none}.base .tabla{flex:1}.base .campo{height:auto}.base td,.base th button{padding-inline:.3rem}.arbol button{min-height:2.4rem;align-items:center}.base :is(th,td):nth-child(4){display:none}}

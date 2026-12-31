@@ -1,4 +1,4 @@
-// EL FORO DE COMUNIDAD: Canal, Publicar, Usuarios y los perfiles.
+// EL FORO DE COMUNIDAD: Canal, Publicar, Usuarios, los perfiles y la Base de datos.
 //
 // Esto es una MUESTRA: lo que se publica vive solo en esta pestaña y se borra al recargar. Nada se envía.
 // Los usuarios y posteos inventados están en comunidad.js. Cuando exista el servicio de cuentas,
@@ -6,7 +6,8 @@
 
 const LETRAS_POSTEO = 140;      // letras como máximo por posteo
 const PESO_MAXIMO = 50;         // megas por archivo
-const YO = 'yo';                // la persona que entró
+const ALIAS_MAXIMOS = 5;        // por mail
+const TIPOS = { audio: 'Audios', imagen: 'Imágenes', link: 'Links' };
 const CARAS = ['sapo', 'arana', 'pez', 'ostra', 'estrella', 'fogata', 'molecula', 'tostadora', 'discos', 'valija', 'buscaminas', 'ventana'];
 // Solo formatos que andan en cualquier celular y computadora. Los grabadores de iPhone, Samsung y Pixel guardan en m4a.
 const AUDIO = /\.(mp3|m4a|mp4|aac|wav|flac)$/i, IMAGEN = /\.(jpe?g|png|gif|webp)$/i;
@@ -33,6 +34,15 @@ async function problema(f, tipo) {
 
 function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
   const usuario = id => USUARIOS.find(u => u.id === id);
+  let actual = 'yo';            // el alias que está usando la persona que entró
+  const yo = () => usuario(actual), misAlias = () => USUARIOS.filter(u => u.cuenta === yo().cuenta);
+  const ventanaDe = u => u.id === actual ? 'mi-perfil' : 'perfil-' + u.id;
+  function usar(id) {
+    actual = id;
+    sesion.alias = yo().alias;
+    repintar('mi-perfil');
+    avisar();
+  }
   const simple = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // sin tildes ni mayúsculas
   const deUsuario = id => POSTEOS.filter(p => p.de === id);
   const vistas = new Set();     // lo que hay que volver a pintar cuando algo cambia
@@ -49,7 +59,7 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
   }
   const cara = (u, grandota) => crear('span', { className: 'cara-foro', innerHTML: (grandota ? grande : chico)(u.cara) });
   function firma(u) {
-    const b = crear('button', { className: 'alias', title: `Ver el perfil de ${u.alias}`, onclick: () => abrir('perfil-' + u.id) }, cara(u), u.alias);
+    const b = crear('button', { className: 'alias', title: `Ver el perfil de ${u.alias}`, onclick: () => abrir(ventanaDe(u)) }, cara(u), u.alias);
     return b;
   }
 
@@ -123,8 +133,8 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
 
   function tarjeta(p) {
     const u = usuario(p.de);
-    const pie = crear('div', { className: 'firma' }, firma(u), crear('time', { textContent: cuando(p.fecha) }));
-    if (p.de === YO) pie.append(crear('button', { className: 'borrar', textContent: 'Borrar', onclick: () => {
+    const pie = crear('div', { className: 'firma' }, firma(u), crear('time', { textContent: `${cuando(p.fecha)} · ${p.categoria}` }));
+    if (usuario(p.de).cuenta === yo().cuenta) pie.append(crear('button', { className: 'borrar', textContent: 'Borrar', onclick: () => {
       POSTEOS.splice(POSTEOS.indexOf(p), 1);
       avisar();
     } }));
@@ -181,14 +191,26 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
       archivo.setAttribute('aria-label', 'Archivo');
       const link = crear('input', { id: 'publicar-link', type: 'url', className: 'campo', placeholder: 'https://', autocomplete: 'off' });
       const texto = crear('textarea', { id: 'publicar-texto', className: 'campo', maxLength: LETRAS_POSTEO, rows: 2 });
+      const nombre = crear('input', { id: 'publicar-nombre', className: 'campo', maxLength: 60, autocomplete: 'off' });
+      const categoria = crear('select', { id: 'publicar-categoria', className: 'campo' });
+      const como = crear('select', { id: 'publicar-como', className: 'campo', onchange: () => usar(como.value) });
       const quedan = crear('span'), aviso = crear('p', { className: 'aviso' }), previa = crear('div', { className: 'previa' });
       aviso.setAttribute('role', 'status');
       const soltar = () => { if (elegido?.url.startsWith('blob:')) { URL.revokeObjectURL(elegido.url); ENMEMORIA.delete(elegido.url); } elegido = null; };
       const mostrar = () => {
         previa.replaceChildren(...(elegido ? [elegido.tipo === 'imagen' ? crear('img', { src: elegido.url, alt: elegido.nombre }) : ver[elegido.tipo](elegido)]
           : [crear('p', { textContent: 'Un audio, una imagen o un link' })]));
-        publicar.disabled = !elegido;
+        if (categoria.tipo !== elegido?.tipo) {
+          categoria.tipo = elegido?.tipo;
+          categoria.replaceChildren(new Option('Elegir...', ''), ...(CATEGORIAS[elegido?.tipo] || []).map(k => new Option(k, k)));
+        }
+        nombre.disabled = categoria.disabled = !elegido;
+        if (nombre.sugerido === nombre.value) nombre.value = nombre.sugerido = elegido ? elegido.nombre.replace(/\.[a-z0-9]{3,4}$/i, m => elegido.tipo === 'link' ? m : '').slice(0, 60) : '';
+        listo();
       };
+      nombre.sugerido = '';
+      const listo = () => { publicar.disabled = !elegido || !categoria.value || !nombre.value.trim(); };
+      nombre.oninput = categoria.onchange = listo;
       const tomar = async f => {
         if (!f) return;
         const tipo = AUDIO.test(f.name) ? 'audio' : IMAGEN.test(f.name) ? 'imagen' : '', turno = ++ultimo;
@@ -202,10 +224,10 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
         mostrar();
       };
       const publicar = boton('Publicar', () => {
-        if (!elegido) return;
-        POSTEOS.push({ ...elegido, id: 'p' + Date.now(), de: YO, fecha: Date.now(), texto: texto.value.trim() });
+        if (publicar.disabled) return;
+        POSTEOS.push({ ...elegido, id: 'p' + Date.now(), de: actual, fecha: Date.now(), nombre: nombre.value.trim(), categoria: categoria.value, texto: texto.value.trim() });
         elegido = null;         // la dirección del archivo ahora es del posteo
-        link.value = texto.value = '';
+        link.value = texto.value = nombre.value = nombre.sugerido = '';
         contarLetras(); mostrar(); avisar();
         abrir('com-canal');
         document.querySelector('.v.frente .dentro')?.scrollTo(0, 0);
@@ -228,13 +250,19 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
       c.ondragover = e => { e.preventDefault(); previa.classList.add('encima'); };
       c.ondragleave = () => previa.classList.remove('encima');
       c.ondrop = e => { e.preventDefault(); previa.classList.remove('encima'); tomar(e.dataTransfer.files[0]); };
+      const renglonComo = crear('label', {}, 'Alias', como);
       c.classList.add('gris', 'foro');
       c.replaceChildren(previa,
         crear('div', { className: 'elegir' }, boton('Elegir archivo', () => archivo.click()), archivo, crear('label', { htmlFor: link.id, textContent: 'o un link' }), link),
+        crear('label', {}, 'Nombre', nombre), crear('label', {}, 'Categoría', categoria), renglonComo,
         crear('div', { className: 'renglon' }, crear('label', { htmlFor: texto.id, textContent: 'Texto corto, si hace falta' }), quedan), texto, aviso,
         crear('div', { className: 'fin' }, publicar));
       contarLetras(); mostrar();
-      return soltar;
+      const dejar = vigilar(() => {
+        como.replaceChildren(...misAlias().map(u => new Option(u.alias, u.id)));
+        como.value = actual;
+      });
+      return () => { dejar(); soltar(); };
     },
 
     usuarios(o, c) {
@@ -244,8 +272,8 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
       const pintar = () => {
         const q = simple(buscar.value.trim());
         const l = USUARIOS.filter(u => simple(`${u.alias} ${u.sobre}`).includes(q)).sort((a, b) => a.alias.localeCompare(b.alias, 'es'));
-        caja.replaceChildren(...l.map(u => crear('button', { onclick: () => abrir('perfil-' + u.id) }, cara(u, true),
-          crear('span', {}, crear('b', { textContent: u.alias + (u.id === YO ? ' (tú)' : '') }), crear('span', { textContent: u.sobre })),
+        caja.replaceChildren(...l.map(u => crear('button', { onclick: () => abrir(ventanaDe(u)) }, cara(u, true),
+          crear('span', {}, crear('b', { textContent: u.alias + (u.cuenta === yo().cuenta ? ' (tú)' : '') }), crear('span', { textContent: u.sobre })),
           crear('span', { textContent: cuantos(deUsuario(u.id).length) }))));
         if (!l.length) caja.append(crear('p', { className: 'nada', textContent: 'No hay nadie con ese alias.' }));
         total.textContent = l.length === 1 ? '1 usuario' : `${l.length} usuarios`;
@@ -257,18 +285,32 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
     },
 
     perfil(o, c) {
-      const u = usuario(o.de), cabeza = crear('div', { className: 'cabeza' }), posteos = lista('Todavía no publicó nada.');
+      const mio = !o.de, quien = () => mio ? yo() : usuario(o.de);   // sin «de» es Mi perfil: el alias que se está usando
+      const cabeza = crear('div', { className: 'cabeza' }), vinculos = crear('div', { className: 'vinculos' }), posteos = lista('Todavía no publicó nada.');
       let editando = false;
       const leer = () => {
+        const u = quien();
         const datos = crear('div', {}, crear('b', { textContent: u.alias }), parrafo(u.sobre || 'Sin descripción.'),
           crear('p', { className: 'suave', textContent: `Desde ${u.desde} · ${cuantos(deUsuario(u.id).length)}` }));
         cabeza.replaceChildren(cara(u, true), datos);
-        if (u.id === YO) cabeza.append(boton('Editar', () => { editando = true; editar(); }));
+        if (mio) cabeza.append(boton('Editar', () => editar(u)));
+        const grupo = USUARIOS.filter(x => x.cuenta === u.cuenta && (mio || (x !== u && x.vinculado && u.vinculado)));
+        vinculos.hidden = !grupo.length;
+        vinculos.replaceChildren(crear('span', { textContent: mio ? 'Mis alias:' : 'Vinculado con:' }), ...grupo.map(x => {
+          const b = crear('button', { className: mio && x === u ? 'hundido' : 'alto', title: mio ? `Usar ${x.alias}` : `Ver el perfil de ${x.alias}`,
+            onclick: () => mio ? usar(x.id) : abrir(ventanaDe(x)) }, cara(x), x.alias);
+          if (mio) b.setAttribute('aria-pressed', x === u);
+          return b;
+        }));
+        if (mio && grupo.length < ALIAS_MAXIMOS) vinculos.append(boton('Nuevo alias', () => editar(null)));
       };
-      const editar = () => {
-        let elegida = u.cara;
-        const alias = crear('input', { id: 'perfil-alias', className: 'campo', value: u.alias, maxLength: 20, autocomplete: 'off', spellcheck: false });
-        const sobre = crear('input', { id: 'perfil-sobre', className: 'campo', value: u.sobre, maxLength: 80, autocomplete: 'off' });
+      const editar = u => {         // sin alias, crea uno nuevo
+        editando = true;
+        vinculos.hidden = true;
+        let elegida = u ? u.cara : CARAS.find(n => !misAlias().some(x => x.cara === n));
+        const alias = crear('input', { id: 'perfil-alias', className: 'campo', value: u?.alias || '', maxLength: 20, autocomplete: 'off', spellcheck: false });
+        const sobre = crear('input', { id: 'perfil-sobre', className: 'campo', value: u?.sobre || '', maxLength: 80, autocomplete: 'off' });
+        const vinculado = crear('input', { id: 'perfil-vinculado', type: 'checkbox', checked: !!u?.vinculado });
         const aviso = crear('p', { className: 'aviso' });
         aviso.setAttribute('role', 'status');
         const caras = CARAS.map(n => {
@@ -282,28 +324,82 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
           b.setAttribute('aria-pressed', b.cual === elegida);
         });
         marcar();
-        const guardar = boton('Guardar', () => {
+        const guardar = boton(u ? 'Guardar' : 'Crear alias', () => {
           const nuevo = alias.value.trim();
           if (!/^[\p{L}\p{N}_.-]{3,20}$/u.test(nuevo)) { aviso.textContent = 'El alias lleva de 3 a 20 letras o números, sin espacios.'; return; }
-          if (USUARIOS.some(x => x !== u && simple(x.alias) === simple(nuevo))) { aviso.textContent = 'Ese alias ya lo usa otra persona.'; return; }
-          Object.assign(u, { alias: nuevo, sobre: sobre.value.trim(), cara: elegida });
-          if (u.id === YO) sesion.alias = nuevo;
+          if (USUARIOS.some(x => x !== u && simple(x.alias) === simple(nuevo))) { aviso.textContent = 'Ese alias ya está en uso.'; return; }
+          const datos = { alias: nuevo, sobre: sobre.value.trim(), cara: elegida, vinculado: vinculado.checked };
+          if (u) Object.assign(u, datos);
+          else USUARIOS.push({ id: 'a' + Date.now(), cuenta: yo().cuenta, desde: new Date().toLocaleDateString('es', { month: 'long', year: 'numeric' }), ...datos });
           editando = false;
-          repintar('perfil-' + YO);
-          avisar();
+          usar(u ? u.id : USUARIOS.at(-1).id);
         });
         cabeza.replaceChildren(crear('div', { className: 'edicion' },
+          ...(u ? [] : [parrafo('Otro alias con tu mismo mail.')]),
           crear('label', {}, 'Alias', alias), crear('label', {}, 'Descripción', sobre),
+          crear('label', { className: 'tilde' }, vinculado, 'Mostrar vinculado con mis otros alias (márcalo en cada uno)'),
           crear('div', { className: 'caras' }, ...caras), aviso,
           crear('div', { className: 'fin' }, boton('Cancelar', () => { editando = false; leer(); }), guardar)));
         alias.focus({ preventScroll: true });
       };
       c.classList.add('foro');
-      c.replaceChildren(cabeza, posteos);
+      c.replaceChildren(cabeza, vinculos, posteos);
       return vigilar(() => {
         if (!editando) leer();
-        posteos.poner(deUsuario(u.id).sort((a, b) => b.fecha - a.fecha));
+        posteos.poner(deUsuario(quien().id).sort((a, b) => b.fecha - a.fecha));
       });
+    },
+
+    // La base sale de los mismos posteos: no se carga nada aparte.
+    base(o, c) {
+      let tipo = '', categoria = '', orden = 'fecha', sube = false;
+      const buscar = crear('input', { type: 'search', className: 'campo', placeholder: 'Buscar por nombre, alias o texto', autocomplete: 'off' });
+      buscar.setAttribute('aria-label', 'Buscar en la base de datos');
+      const arbol = crear('nav', { className: 'arbol campo' }), cuerpo = crear('tbody'), total = parrafo('');
+      arbol.setAttribute('aria-label', 'Categorías');
+      const COLUMNAS = [['nombre', 'Nombre'], ['categoria', 'Categoría'], ['alias', 'Alias'], ['fecha', 'Fecha']];
+      const cabezas = COLUMNAS.map(([k, t]) => {
+        const th = crear('th', {}, crear('button', { textContent: t, onclick: () => { sube = orden === k ? !sube : k !== 'fecha'; orden = k; pintar(); } }));
+        th.cual = k;
+        return th;
+      });
+      const valor = (p, k) => k === 'alias' ? usuario(p.de).alias : p[k];
+      const pintar = () => {
+        const q = simple(buscar.value.trim());
+        const hallados = POSTEOS.filter(p => simple(`${p.nombre} ${p.categoria} ${usuario(p.de).alias} ${p.texto}`).includes(q));
+        const rama = (texto, t, k, clase) => {
+          const n = hallados.filter(p => (!t || p.tipo === t) && (!k || p.categoria === k)).length, activa = t === tipo && k === categoria;
+          const b = crear('button', { className: `${clase} ${activa ? 'activa' : ''} ${n ? '' : 'vacia'}`, onclick: () => { tipo = t; categoria = k; pintar(); } },
+            crear('span', { textContent: texto }), crear('span', { textContent: n }));
+          b.setAttribute('aria-pressed', activa);
+          return b;
+        };
+        const arriba = arbol.scrollTop;
+        arbol.replaceChildren(rama('Todo', '', '', 'tronco'), ...Object.entries(CATEGORIAS).flatMap(([t, l]) =>
+          [rama(TIPOS[t], t, '', 'tronco'), ...l.map(k => rama(k, t, k, 'hoja'))]));
+        arbol.scrollTop = arriba;
+        cabezas.forEach(th => th.setAttribute('aria-sort', th.cual !== orden ? 'none' : sube ? 'ascending' : 'descending'));
+        const l = hallados.filter(p => (!tipo || p.tipo === tipo) && (!categoria || p.categoria === categoria)).sort((a, b) => {
+          const x = valor(a, orden), y = valor(b, orden);
+          return (typeof x === 'number' ? x - y : x.localeCompare(y, 'es')) * (sube ? 1 : -1);
+        });
+        cuerpo.replaceChildren(...l.map(p => crear('tr', { onclick: () => abrir('posteo-' + p.id) },
+          crear('td', {}, crear('button', { className: 'ficha', innerHTML: chico({ audio: 'cancion', imagen: 'foto', link: 'enlace' }[p.tipo]) }, p.nombre)),
+          crear('td', { textContent: p.categoria }), crear('td', { textContent: usuario(p.de).alias }),
+          crear('td', { textContent: new Date(p.fecha).toLocaleDateString('es', { day: '2-digit', month: '2-digit', year: '2-digit' }) }))));
+        total.textContent = l.length ? cuantos(l.length) : 'Nada por aquí todavía.';
+      };
+      buscar.oninput = pintar;
+      c.classList.add('gris', 'foro');
+      c.replaceChildren(buscar, crear('div', { className: 'base' }, arbol,
+        crear('div', { className: 'tabla campo' }, crear('table', {}, crear('thead', {}, crear('tr', {}, ...cabezas)), cuerpo))), total);
+      return vigilar(pintar);
+    },
+    posteo(o, c) {
+      const uno = lista('Este posteo se borró.');
+      c.classList.add('foro', 'suelto');
+      c.replaceChildren(uno);
+      return vigilar(() => uno.poner(POSTEOS.filter(p => p.id === o.posteo)));
     },
 
     imagen(o, c) {
@@ -316,12 +412,16 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
   function obra(id) {
     if (id.startsWith('perfil-')) {
       const u = usuario(id.slice(7));
-      return u && { id, tipo: 'perfil', de: u.id, nombre: u.id === YO ? 'Mi perfil' : u.alias, icono: u.cara, medida: [380, 420], oculta: true };
+      return u && { id, tipo: 'perfil', de: u.id, nombre: u.alias, icono: u.cara, medida: [380, 420], oculta: true };
+    }
+    if (id.startsWith('posteo-')) {
+      const p = POSTEOS.find(p => p.id === id.slice(7));
+      return p && { id, tipo: 'posteo', posteo: p.id, nombre: p.nombre, icono: { audio: 'cancion', imagen: 'foto', link: 'enlace' }[p.tipo], medida: [380, p.tipo === 'imagen' ? 380 : 260], oculta: true };
     }
     if (id.startsWith('imagen-')) {
       const p = POSTEOS.find(p => p.id === id.slice(7));
       return p && { id, tipo: 'imagen', url: p.url, nombre: p.nombre, icono: 'foto', medida: [560, 460], oculta: true };
     }
   }
-  return { visores, obra, caraDe: id => usuario(id).cara };
+  return { visores, obra, miCara: () => yo().cara };
 }

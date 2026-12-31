@@ -57,6 +57,7 @@ function rebotar(lienzo, altoBarra) {
   // Con «Reducir movimiento» activado en el celular va más lento, pero no se queda quieto.
   const calma = matchMedia('(prefers-reduced-motion:reduce)');
   function mover(ahora) {
+    if (lienzo.hidden) { antes = ahora; return; }
     const s = Math.max(0, Math.min(50, ahora - (antes ?? ahora))) / 1000, base = VELOCIDAD * Math.max(.6, innerWidth / 1280) * (calma.matches ? .4 : 1);
     antes = ahora;
     const ix = iman.x - x - ancho / 2, iy = iman.y - y - alto / 2, lejos = Math.hypot(ix, iy);

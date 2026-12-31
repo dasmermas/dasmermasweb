@@ -6,36 +6,28 @@
 //
 // Se escribe igual que contenido.js, con más tipos:
 //   'puerta': vuelve al primer escritorio
-//   'base':   una tabla con buscador (columnas y filas)
-//   'canal', 'publicar', 'usuarios', 'perfil': el foro (está en foro.js)
+//   'canal', 'publicar', 'usuarios', 'perfil', 'base': el foro (está en foro.js). La base se arma sola con los posteos.
 
 const COMUNIDAD = [
   { id: 'puerta-0000', tipo: 'puerta', nombre: '0000', icono: 'enlace' },
   { id: 'com-canal', tipo: 'canal', nombre: 'Canal', icono: 'carpeta', medida: [440, 500] },
-  { id: 'com-publicar', tipo: 'publicar', nombre: 'Publicar', icono: 'apoyo', medida: [360, 370] },
+  { id: 'com-publicar', tipo: 'publicar', nombre: 'Publicar', icono: 'apoyo', medida: [360, 450] },
   { id: 'com-usuarios', tipo: 'usuarios', nombre: 'Usuarios', icono: 'comunidad', medida: [360, 360] },
-  { id: 'perfil-yo', tipo: 'perfil', de: 'yo', nombre: 'Mi perfil', icono: 'sapo', medida: [380, 420] },
-  { id: 'com-convivencia', tipo: 'texto', nombre: 'Convivencia', icono: 'ayuda', medida: [320, 170],
-    texto: 'Cualquier incomodidad con un usuario de la comunidad se puede conversar sin problemas en Das Mermas.\n\nQuienes iniciaron el ritual podrán ayudar.' },
-  { id: 'com-base', tipo: 'base', nombre: 'Base de datos', icono: 'molecula',
-    columnas: ['Nombre', 'Tipo', 'Año'],
-    filas: [
-      ['Canción de ejemplo', 'Canción', '2024'], ['Otra canción de ejemplo', 'Canción', '2025'],
-      ['Video de ejemplo', 'Video', '2025'], ['Foto de ejemplo', 'Foto', '2023'],
-      ['Serie de fotos de ejemplo', 'Foto', '2026'], ['Texto de ejemplo', 'Texto', '2024'],
-      ['Ruido de ejemplo', 'Ruido', '2026'], ['Stem de ejemplo', 'Stem', '2026']
-    ] },
+  { id: 'mi-perfil', tipo: 'perfil', nombre: 'Mi perfil', icono: 'sapo', medida: [380, 420] },
+  { id: 'com-base', tipo: 'base', nombre: 'Base de datos', icono: 'molecula', medida: [580, 400] },
   { id: 'com-documentos', tipo: 'carpeta', nombre: 'Documentos' },
   { id: 'com-ejemplo', tipo: 'texto', nombre: 'Texto de ejemplo', carpeta: 'com-documentos', texto: 'Acá iría un documento que solo se lee desde adentro.' }
 ];
 
-// Las personas del foro, todas inventadas. cara: el nombre de un dibujo de iconos.js.
+// Los alias del foro, todos inventados. cara: el nombre de un dibujo de iconos.js.
+// cuenta: de quién es. Los alias de una misma cuenta (el mismo mail) se ven
+// vinculados entre sí solo si los dos tienen vinculado: true.
 const USUARIOS = [
-  { id: 'yo', alias: 'ejemplo', sobre: 'Este es tu perfil de muestra.', cara: 'sapo', desde: 'diciembre de 2026' },
-  { id: 'u1', alias: 'ostra_mutante', sobre: 'Grabo motores y heladeras.', cara: 'ostra', desde: 'marzo de 2026' },
-  { id: 'u2', alias: 'cinta.vieja', sobre: 'Samples de casete.', cara: 'discos', desde: 'mayo de 2026' },
-  { id: 'u3', alias: 'pixelina', sobre: 'Imágenes rotas a propósito.', cara: 'arana', desde: 'julio de 2026' },
-  { id: 'u4', alias: 'tostador3000', sobre: 'Junto links útiles.', cara: 'tostadora', desde: 'octubre de 2026' }
+  { id: 'yo', cuenta: 'yo', alias: 'ejemplo', sobre: 'Este es tu perfil de muestra.', cara: 'sapo', desde: 'diciembre de 2026' },
+  { id: 'u1', cuenta: 'a', vinculado: true, alias: 'ostra_mutante', sobre: 'Grabo motores y heladeras.', cara: 'ostra', desde: 'marzo de 2026' },
+  { id: 'u2', cuenta: 'a', vinculado: true, alias: 'cinta.vieja', sobre: 'Samples de casete.', cara: 'discos', desde: 'mayo de 2026' },
+  { id: 'u3', cuenta: 'b', alias: 'pixelina', sobre: 'Imágenes rotas a propósito.', cara: 'arana', desde: 'julio de 2026' },
+  { id: 'u4', cuenta: 'c', alias: 'tostador3000', sobre: 'Junto links útiles.', cara: 'tostadora', desde: 'octubre de 2026' }
 ];
 
 // Los archivos de la muestra viven en la memoria de esta pestaña: dirección -> archivo.
@@ -43,14 +35,20 @@ const ENMEMORIA = new Map();
 function enMemoria(archivo) { const url = URL.createObjectURL(archivo); ENMEMORIA.set(url, archivo); return url; }
 
 // Los posteos del foro, también inventados. tipo: 'audio' | 'imagen' | 'link'. Hasta 140 letras de texto.
+// categoria: una de las de su tipo, en CATEGORIAS.
+const CATEGORIAS = {
+  audio: ['Canción', 'Sample', 'Loop', 'Grabación de campo', 'Voz', 'Otro audio'],
+  imagen: ['Foto', 'Dibujo', 'Collage', 'Textura', 'Otra imagen'],
+  link: ['Herramienta', 'Archivo y biblioteca', 'Música', 'Video', 'Lectura', 'Otro link']
+};
 const haceHoras = h => Date.now() - h * 3600000;
 const POSTEOS = [
-  { id: 'p1', de: 'u1', tipo: 'audio', fecha: haceHoras(.4), nombre: 'heladera-en-re.wav', url: audioDeMuestra('zumbido'), texto: 'La heladera de la cocina, bajada una octava. Úsenla.' },
-  { id: 'p2', de: 'u3', tipo: 'imagen', fecha: haceHoras(3), nombre: 'interferencia.png', url: imagenDeMuestra(7), texto: '' },
-  { id: 'p3', de: 'u4', tipo: 'link', fecha: haceHoras(9), nombre: 'archive.org', url: 'https://archive.org/details/audio', texto: 'Archivo de audio enorme para buscar samples.' },
-  { id: 'p4', de: 'u2', tipo: 'audio', fecha: haceHoras(27), nombre: 'golpes-casete.wav', url: audioDeMuestra('golpes'), texto: 'Loop de batería, 100 bpm.' },
-  { id: 'p5', de: 'u3', tipo: 'imagen', fecha: haceHoras(75), nombre: 'tejido.png', url: imagenDeMuestra(12), texto: 'Fondo libre para quien lo quiera.' },
-  { id: 'p6', de: 'u4', tipo: 'link', fecha: haceHoras(130), nombre: 'freesound.org', url: 'https://freesound.org/', texto: 'Sonidos subidos por la gente. Miren la licencia de cada uno.' }
+  { id: 'p1', de: 'u1', tipo: 'audio', fecha: haceHoras(.4), nombre: 'Heladera en re', categoria: 'Grabación de campo', url: audioDeMuestra('zumbido'), texto: 'La heladera de la cocina, bajada una octava. Úsenla.' },
+  { id: 'p2', de: 'u3', tipo: 'imagen', fecha: haceHoras(3), nombre: 'Interferencia', categoria: 'Collage', url: imagenDeMuestra(7), texto: '' },
+  { id: 'p3', de: 'u4', tipo: 'link', fecha: haceHoras(9), nombre: 'Audio de Internet Archive', categoria: 'Archivo y biblioteca', url: 'https://archive.org/details/audio', texto: 'Archivo de audio enorme para buscar samples.' },
+  { id: 'p4', de: 'u2', tipo: 'audio', fecha: haceHoras(27), nombre: 'Golpes de casete', categoria: 'Loop', url: audioDeMuestra('golpes'), texto: 'Loop de batería, 100 bpm.' },
+  { id: 'p5', de: 'u3', tipo: 'imagen', fecha: haceHoras(75), nombre: 'Tejido', categoria: 'Textura', url: imagenDeMuestra(12), texto: 'Fondo libre para quien lo quiera.' },
+  { id: 'p6', de: 'u4', tipo: 'link', fecha: haceHoras(130), nombre: 'Freesound', categoria: 'Archivo y biblioteca', url: 'https://freesound.org/', texto: 'Sonidos subidos por la gente. Miren la licencia de cada uno.' }
 ];
 
 // Los archivos de ejemplo se fabrican en el momento, para no cargar material de nadie.

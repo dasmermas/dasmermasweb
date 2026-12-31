@@ -176,7 +176,7 @@ function abrir(id) {
   } else el.append(dentro);
   $('#ventanas').append(el);
   const n = abiertas.size, W = innerWidth, H = innerHeight - BARRA;
-  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], cancion: [320, 130], comunidad: sesion.abierta ? [260, 130] : [300, 414], base: [420, 320], buscaminas: [244, 352] }[o.tipo] || [450, 395];
+  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], cancion: [320, 130], comunidad: sesion.abierta ? [260, 130] : [300, 414], buscaminas: [244, 352] }[o.tipo] || [450, 395];
   const w = Math.min(ancho * U, W - 8), h = Math.min(o.tipo === 'arte' ? w * .83 + 28 * U : alto * U, H - 8);   // la del dibujo sigue su forma
   el.style.width = w + 'px'; el.style.height = h + 'px';
   const poner = (x, y) => {
@@ -258,21 +258,6 @@ const visores = {
           parrafo('En la muestra no se manda ningún mail. Este botón hace de cuenta que ya confirmaste:'),
           crear('div', { className: 'fila' }, boton('Confirmar', entrar))))));
   },
-  base(o, c) {
-    const buscar = crear('input', { type: 'search', className: 'campo', placeholder: 'Buscar' }), cuerpo = crear('tbody'), cuantos = parrafo('');
-    buscar.setAttribute('aria-label', 'Buscar');
-    const simple = t => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');   // sin tildes ni mayúsculas
-    const pintar = () => {
-      const l = o.filas.filter(f => simple(f.join(' ')).includes(simple(buscar.value.trim())));
-      cuerpo.replaceChildren(...l.map(f => crear('tr', {}, ...f.map(textContent => crear('td', { textContent })))));
-      cuantos.textContent = l.length === 1 ? '1 resultado' : `${l.length} resultados`;
-    };
-    buscar.oninput = pintar;
-    c.classList.add('gris');
-    c.replaceChildren(buscar, crear('div', { className: 'tabla campo' }, crear('table', {},
-      crear('thead', {}, crear('tr', {}, ...o.columnas.map(textContent => crear('th', { textContent })))), cuerpo)), cuantos);
-    pintar();
-  },
   cancion(o, c) {
     const a = crear('audio', { src: o.archivo, controls: true, preload: 'metadata', muted: sonido.apagado });
     c.replaceChildren(parrafo(o.nombre), a);
@@ -297,7 +282,7 @@ const visores = {
 // Las ventanas del foro están en foro.js. repintar cambia el nombre y el dibujo de un icono del escritorio y de su ventana.
 const foroAbierto = foro({ crear, boton, parrafo, contar, abrir, repintar(id) {
   const o = obra(id), v = abiertas.get(id);
-  o.icono = foroAbierto.caraDe(o.de);
+  o.icono = foroAbierto.miCara();
   enGrilla.get(id)?.querySelector('img').replaceWith(crear('div', { innerHTML: grande(o.icono) }).firstChild);
   v?.el.querySelector('header>img').replaceWith(crear('div', { innerHTML: chico(o.icono) }).firstChild);
   if (v) pintarBarra(id);
@@ -354,7 +339,8 @@ function ordenar(ultimo) {
 }
 // Arma los iconos y el menú del escritorio que se está viendo.
 function armar() {
-  const enEscritorio = [...SISTEMA, ...contenido.filter(o => !o.carpeta)];
+  $('#fondo').hidden = contenido === COMUNIDAD;   // en Comunidad no hay logo rebotando ni papelera
+  const enEscritorio = [...(contenido === COMUNIDAD ? [] : SISTEMA), ...contenido.filter(o => !o.carpeta)];
   $('#menu').replaceChildren(...enEscritorio.map(o => opcion(o.icono || o.tipo, o.nombre, () => abrir(o.id))),
     crear('hr'), opcion('reiniciar', 'Reiniciar', reiniciar));
   if (contenido === COMUNIDAD) $('#menu').append(opcion('comunidad', 'Cerrar sesión', () => { sesion.cambiar(false); pasar(CONTENIDO); }));
