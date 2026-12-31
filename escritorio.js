@@ -60,7 +60,7 @@ Mantener el dedo apretado: pone o saca una bandera.
 ARRIBA
 A la izquierda, las minas que faltan marcar. A la derecha, los segundos. El sapo del medio empieza de nuevo. Si aparece la araña, perdiste. Si aparece la estrella, ganaste.` }
 ];
-const obra = id => SISTEMA.find(o => o.id === id) || OCULTAS.find(o => o.id === id) || contenido.find(o => o.id === id);
+const obra = id => SISTEMA.find(o => o.id === id) || OCULTAS.find(o => o.id === id) || contenido.find(o => o.id === id) || (contenido === COMUNIDAD ? foroAbierto.obra(id) : undefined);
 
 // Ancho par y sin medios píxeles, para que la letra pixelada no salga borrosa.
 function nitido(t) {
@@ -167,7 +167,7 @@ function abrir(id) {
   cab.ondblclick = e => { if (!e.target.closest('button')) agrandar(); };
   el.setAttribute('aria-label', o.nombre);
   el.append(cab);
-  if (o.tipo === 'carpeta' || o.tipo === 'merma') {
+  if (['carpeta', 'merma', 'canal'].includes(o.tipo)) {
     el.classList.add('explorador');
     el.append(crear('div', { className: 'ruta', textContent: ruta(o) }), dentro, crear('footer', {}, crear('div'), crear('div', { className: 'cuenta' })));
   } else el.append(dentro);
@@ -194,7 +194,7 @@ function cerrar(id) {
   v.limpiar?.();
   v.el.remove();
   abiertas.delete(id);
-  if (!SISTEMA.includes(v.obra) && !OCULTAS.includes(v.obra) && v.obra.carpeta !== 'merma') {
+  if (!SISTEMA.includes(v.obra) && !OCULTAS.includes(v.obra) && !v.obra.oculta && v.obra.carpeta !== 'merma') {
     if (merma.includes(id)) merma.splice(merma.indexOf(id), 1);
     merma.unshift(id);
     repintarMerma();
@@ -291,6 +291,15 @@ const visores = {
     pinta();
   }
 };
+// Las ventanas del foro están en foro.js. repintar cambia el nombre y el dibujo de un icono del escritorio y de su ventana.
+const foroAbierto = foro({ crear, boton, parrafo, contar, abrir, repintar(id) {
+  const o = obra(id), v = abiertas.get(id);
+  o.icono = foroAbierto.caraDe(o.de);
+  enGrilla.get(id)?.querySelector('img').replaceWith(crear('div', { innerHTML: grande(o.icono) }).firstChild);
+  v?.el.querySelector('header>img').replaceWith(crear('div', { innerHTML: chico(o.icono) }).firstChild);
+  if (v) pintarBarra(id);
+} });
+Object.assign(visores, foroAbierto.visores);
 
 /* ---------- Escritorio, menú y barra ---------- */
 function limpiarEscritorio() {
