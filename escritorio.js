@@ -173,7 +173,7 @@ function abrir(id) {
   } else el.append(dentro);
   $('#ventanas').append(el);
   const n = abiertas.size, W = innerWidth, H = innerHeight - BARRA;
-  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], cancion: [320, 130], comunidad: sesion.abierta ? [260, 130] : [300, 392], base: [420, 320], buscaminas: [244, 352] }[o.tipo] || [450, 395];
+  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], cancion: [320, 130], comunidad: sesion.abierta ? [260, 130] : [300, 414], base: [420, 320], buscaminas: [244, 352] }[o.tipo] || [450, 395];
   const w = Math.min(ancho * U, W - 8), h = Math.min(o.tipo === 'arte' ? w * .83 + 28 * U : alto * U, H - 8);   // la del dibujo sigue su forma
   el.style.width = w + 'px'; el.style.height = h + 'px';
   const poner = (x, y) => {
@@ -239,7 +239,7 @@ const visores = {
   buscaminas(o, c) { return buscaminas(c, () => abrir('ayuda-buscaminas'), () => festejar(abiertas.get(o.id).el, reiniciar)); },
   comunidad(o, c) {
     c.classList.add('gris');
-    if (sesion.abierta) return c.replaceChildren(parrafo('Ya estás dentro de la comunidad.'),
+    if (sesion.abierta) return c.replaceChildren(parrafo(`Ya estás dentro como ${sesion.alias}.`),
       crear('div', { className: 'fila' }, boton('Volver', () => pasar(COMUNIDAD))));
     const campo = (texto, type, value) => crear('label', {}, texto, crear('input', { type, value, readOnly: true, className: 'campo', autocomplete: 'off' }));
     const grupo = (titulo, ...hijos) => crear('fieldset', {}, crear('legend', { textContent: titulo }), ...hijos);
@@ -248,7 +248,7 @@ const visores = {
     c.replaceChildren(
       parrafo('Muestra: los datos son inventados y no se guarda nada.'),
       grupo('Entrar', ...datos(), boton('Entrar', entrar)),
-      grupo('Crear usuario', ...datos(),
+      grupo('Crear usuario', campo('Alias', 'text', sesion.alias), ...datos(),
         crear('label', { className: 'tilde' }, crear('input', { type: 'checkbox' }), 'Quiero recibir novedades por mail'),
         boton('Crear usuario', () => c.replaceChildren(
           parrafo(`Te mandamos un mail a ${sesion.mail}. Ábrelo y confirma para entrar.`),
