@@ -8,6 +8,8 @@
 // logo:    el icono de la página, solo para tipo 'enlace' (están en logos.js)
 // icono:   un icono distinto al que le toca por su tipo (los nombres están en iconos.js)
 // medida:  ancho y alto de la ventana, si hace falta otro tamaño
+// peso:    lo que se lee en la columna Tamaño de la vista detalle, por ejemplo '4,2 MB'
+// fecha:   lo que se lee en la columna Fecha, por ejemplo '12/03/2026'
 // carpeta: el id de la carpeta donde se guarda. Sin carpeta, queda en el escritorio.
 //          Para guardar algo en la papelera, carpeta: 'merma'.
 //          Una carpeta también puede ir dentro de otra.

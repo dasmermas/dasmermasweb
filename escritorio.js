@@ -45,7 +45,8 @@ const BARRA = 30 * U;
 const SISTEMA = [
   { id: 'merma', tipo: 'merma', nombre: 'Merma' }
 ];
-const OCULTAS = [   // se abren desde otra ventana, no están en el escritorio
+const OCULTAS = [   // se abren desde otra ventana o desde Inicio, no están en el escritorio
+  { id: 'explorador', tipo: 'explorador', nombre: 'Explorador', medida: [620, 400] },
   { id: 'ayuda-buscaminas', tipo: 'texto', nombre: 'Ayuda del Buscaminas', icono: 'ayuda', medida: [330, 330], texto: `Ya sabes jugar, es el buscaminas. Ojo cuando ganás.
 
 EN LA COMPUTADORA
@@ -72,22 +73,27 @@ document.fonts.ready.then(() => document.querySelectorAll('.icono span').forEach
 // Con qué se tocó lo último: dedo, ratón o lápiz. Se anota al apoyar, porque en muchos iPhone el clic no lo dice.
 let toque = '';
 addEventListener('pointerdown', e => { toque = e.pointerType; }, true);
-function icono(o) {
-  const b = crear(o.url ? 'a' : 'button', { className: 'icono', innerHTML: o.logo ? logo(o.logo) : grande(o.icono || o.tipo), title: o.nombre });
-  b.append(crear('span', { textContent: o.nombre }));
+const dibujoDe = (o, tamano) => o.logo ? logo(o.logo) : tamano(o.icono || o.tipo);
+// Un elemento que se marca y se abre, como icono o como renglón. «alAbrir» cambia lo que pasa con las carpetas.
+function elemento(o, className, dibujo, alAbrir = abrir) {
+  const b = crear(o.url ? 'a' : 'button', { className, innerHTML: dibujo, title: o.nombre });
   if (o.url) {
     // Un enlace abre su página en otra pestaña con un solo clic; el segundo de un doble clic no cuenta.
-    Object.assign(b, { href: o.url, target: '_blank', rel: 'noopener', draggable: false, onclick: e => { if (e.detail > 1) e.preventDefault(); } });
-    requestAnimationFrame(() => nitido(b.lastChild));
-    return b;
+    return Object.assign(b, { href: o.url, target: '_blank', rel: 'noopener', draggable: false, onclick: e => { if (e.detail > 1) e.preventDefault(); } });
   }
   // Con ratón: un clic marca y dos abren. Con el dedo o el teclado se abre directo.
   b.onclick = e => {
-    if (e.detail === 0 || toque !== 'mouse') return abrir(o.id);
-    document.querySelectorAll('.icono.sel').forEach(i => i.classList.remove('sel'));
+    if (e.detail === 0 || toque !== 'mouse') return alAbrir(o.id);
+    desmarcar();
     b.classList.add('sel');
   };
-  b.ondblclick = () => abrir(o.id);
+  b.ondblclick = () => { if (toque === 'mouse') alAbrir(o.id); };
+  return b;
+}
+const desmarcar = () => document.querySelectorAll('.icono.sel,.renglon.sel').forEach(i => i.classList.remove('sel'));
+function icono(o, alAbrir) {
+  const b = elemento(o, 'icono', dibujoDe(o, grande), alAbrir);
+  b.append(crear('span', { textContent: o.nombre }));
   requestAnimationFrame(() => nitido(b.lastChild));
   return b;
 }
@@ -100,7 +106,7 @@ function arrastrar(asa, inicio, mover, alSoltar) {
     let movido = false;
     const seguir = m => {
       if (m.pointerId !== e.pointerId) return;
-      if (!movido && Math.hypot(m.clientX - x, m.clientY - y) < (e.pointerType === 'mouse' ? 6 : 12))   // el dedo tiembla más return;
+      if (!movido && Math.hypot(m.clientX - x, m.clientY - y) < (e.pointerType === 'mouse' ? 6 : 12)) return;   // el dedo tiembla más
       if (!movido) { movido = true; asa.setPointerCapture(e.pointerId); }
       mover(base.x + m.clientX - x, base.y + m.clientY - y);
     };
@@ -170,7 +176,8 @@ function abrir(id) {
   el.append(cab);
   if (o.tipo === 'carpeta' || o.tipo === 'merma') {
     el.classList.add('explorador');
-    el.append(crear('div', { className: 'ruta', textContent: ruta(o) }), dentro, crear('footer', {}, crear('div'), crear('div', { className: 'cuenta' })));
+    el.append(crear('div', { className: 'mandos' }, crear('div', { className: 'ruta', textContent: ruta(o) }), ...botonesDeVista(),
+      botonChico('Explorador', chico('explorador'), () => explorar(o.id), true)), dentro, crear('footer', {}, crear('div'), crear('div', { className: 'cuenta' })));
   } else el.append(dentro);
   $('#ventanas').append(el);
   const n = abiertas.size, W = innerWidth, H = innerHeight - BARRA;
@@ -202,20 +209,133 @@ function cerrar(id) {
   }
   enfocarUltima();
 }
-function repintarMerma() {
-  const m = abiertas.get('merma');
-  if (m) visores.merma(m.obra, m.el.querySelector('.dentro'));
+function repintarMerma() { repintarCarpetas(o => o.tipo !== 'carpeta'); }
+
+/* ---------- Carpetas: ver como iconos o como detalle ---------- */
+const ESCRITORIO = { id: 'escritorio', tipo: 'escritorio', nombre: 'Escritorio' };
+const esCarpeta = o => ['carpeta', 'merma', 'escritorio'].includes(o.tipo);
+const lugar = id => id === ESCRITORIO.id ? ESCRITORIO : obra(id);
+const adentro = id => id === ESCRITORIO.id ? enEscritorio
+  : id === 'merma' ? [...CONTENIDO.filter(x => x.carpeta === 'merma'), ...merma.map(obra)]   // lo que vive en la papelera y lo que se cerró
+  : CONTENIDO.filter(x => x.carpeta === id);
+const TIPOS = { carpeta: 'Carpeta', merma: 'Papelera', texto: 'Texto', arte: 'Dibujo', cancion: 'Canción', video: 'Video', foto: 'Foto', enlace: 'Enlace', comunidad: 'Programa', buscaminas: 'Juego' };
+const pesoDe = o => {
+  if (o.peso) return o.peso;
+  const letras = o.texto || o.arte?.join('');
+  return letras ? `${Math.ceil(new Blob([letras]).size / 1024)} KB` : '';
+};
+const COLUMNAS = [['Nombre', o => o.nombre], ['Tamaño', pesoDe], ['Tipo', o => TIPOS[o.tipo] || ''], ['Fecha', o => o.fecha || '']];
+let vista = 'iconos';   // cada visitante conserva la suya en su navegador
+try { if (localStorage.getItem('vista') === 'detalle') vista = 'detalle'; } catch {}
+let orden = [-1, 1];    // [columna, 1 o -1]. Con -1 queda el orden de contenido.js
+
+const botonChico = (nombre, dibujo, onclick, conTexto) => {
+  const b = crear('button', { className: 'alto chico', innerHTML: dibujo, title: nombre, onclick });
+  b.setAttribute('aria-label', nombre);
+  if (conTexto) b.append(crear('span', { textContent: nombre }));
+  return b;
+};
+function botonesDeVista() {
+  return [['iconos', 'Ver como iconos', 'M0 0h4v4H0zM5 0h4v4H5zM0 5h4v4H0zM5 5h4v4H5z'], ['detalle', 'Ver como detalle', 'M0 0h2v2H0zM3 0h6v1H3zM0 3h2v2H0zM3 3h6v1H3zM0 6h2v2H0zM3 6h6v1H3z']].map(([cual, nombre, d]) => {
+    const b = botonChico(nombre, signo(d), () => {
+      vista = cual;
+      try { localStorage.setItem('vista', vista); } catch {}
+      repintarCarpetas();
+    });
+    b.dataset.vista = cual;
+    return b;
+  });
+}
+function repintarCarpetas(cuales = () => true) {
+  for (const { obra: o, el } of abiertas.values()) {
+    if (o.tipo === 'explorador') irA(donde);
+    else if (esCarpeta(o) && cuales(o)) visores[o.tipo](o, el.querySelector('.dentro'));
+  }
+}
+function listar(c, lista, alAbrir) {
+  const ventana = c.closest('.v');
+  ventana.querySelector('.cuenta').textContent = lista.length === 1 ? '1 elemento' : `${lista.length} elementos`;
+  ventana.querySelectorAll('[data-vista]').forEach(b => {
+    b.className = `chico ${b.dataset.vista === vista ? 'hundido' : 'alto'}`;
+    b.setAttribute('aria-pressed', b.dataset.vista === vista);
+  });
+  c.classList.toggle('detalle', vista === 'detalle');
+  if (vista === 'iconos') return c.replaceChildren(crear('div', { className: 'rejilla' }, ...lista.map(o => icono(o, alAbrir))));
+  const [cual, sentido] = orden, columnas = COLUMNAS.filter(([n]) => n !== 'Fecha' || lista.some(o => o.fecha));
+  if (COLUMNAS[cual]) {
+    const valor = COLUMNAS[cual][1];
+    // Como en Windows, las carpetas van siempre juntas.
+    lista = [...lista].sort((a, b) => esCarpeta(b) - esCarpeta(a) || sentido * valor(a).localeCompare(valor(b), 'es', { numeric: true }));
+  }
+  const titulos = crear('div', { className: 'titulos' }, ...columnas.map(([nombre], i) => crear('button', { className: 'alto', textContent: nombre, title: `Ordenar por ${nombre.toLowerCase()}`,
+    onclick: () => { orden = [i, orden[0] === i ? -orden[1] : 1]; repintarCarpetas(); } })));
+  c.replaceChildren(titulos, ...lista.map(o => {
+    const b = elemento(o, 'renglon', dibujoDe(o, chico), alAbrir);
+    b.append(...columnas.map(([, valor]) => crear('span', { textContent: valor(o) })));
+    return b;
+  }));
+  c.style.setProperty('--columnas', columnas.length > 3 ? '1fr 6rem 7rem 7rem' : '1fr 6rem 7rem');
 }
 
-const contar = (c, n) => { c.parentNode.querySelector('.cuenta').textContent = n === 1 ? '1 elemento' : `${n} elementos`; };
-const rejilla = lista => crear('div', { className: 'rejilla' }, ...lista.map(icono));
+/* ---------- Explorador: el árbol a la izquierda, lo de adentro a la derecha ---------- */
+let donde = ESCRITORIO.id, irA = () => {};
+const desplegadas = new Set([ESCRITORIO.id]);
+const madre = id => id === ESCRITORIO.id ? null : lugar(id).carpeta || ESCRITORIO.id;
+function explorar(id) { donde = id; desplegadas.add(id); abrir('explorador'); irA(id); }
+const subcarpetas = id => adentro(id).filter(o => esCarpeta(o) && !(id === 'merma' && o.carpeta !== 'merma'));
+function rama(id) {
+  const o = lugar(id), hijas = subcarpetas(id), abierta = desplegadas.has(id);
+  const nombre = crear('button', { className: `nodo${id === donde ? ' aqui' : ''}`, innerHTML: chico(o.icono || o.tipo), onclick: () => irA(id) });
+  nombre.append(crear('span', { textContent: o.nombre }));
+  if (id === donde) nombre.setAttribute('aria-current', 'true');
+  const li = crear('li', {}, nombre);
+  if (hijas.length && id !== ESCRITORIO.id) {
+    const mas = crear('button', { className: 'mas', textContent: abierta ? '-' : '+', onclick: () => { abierta ? desplegadas.delete(id) : desplegadas.add(id); irA(donde); } });
+    mas.setAttribute('aria-label', `${abierta ? 'Cerrar' : 'Desplegar'} ${o.nombre}`);
+    mas.setAttribute('aria-expanded', abierta);
+    li.prepend(mas);
+  }
+  if (hijas.length && abierta) li.append(crear('ul', {}, ...hijas.map(h => rama(h.id))));
+  return li;
+}
 const parrafo = textContent => crear('p', { textContent });
 const visores = {
   merma(o, c) {
-    const fijos = CONTENIDO.filter(x => x.carpeta === 'merma');   // lo que vive en la papelera
-    contar(c, fijos.length + merma.length);
-    c.replaceChildren(rejilla([...fijos, ...merma.map(obra)]));
+    listar(c, adentro('merma'));
     if (merma.length) c.append(crear('div', { className: 'fila' }, boton('Vaciar', () => { merma.length = 0; repintarMerma(); })));
+  },
+  explorador(o, c) {
+    const v = c.parentNode, arbol = crear('ul', { className: 'arbol' }), camino = crear('div', { className: 'ruta' });
+    const subir = botonChico('Subir', signo('M4 0h1v1h1v1h1v1h1v1H5v5H4V4H1V3h1V2h1V1h1z'), () => { if (madre(donde)) irA(madre(donde)); }, true);
+    v.classList.add('explorador');
+    const titulo = crear('div', { className: 'cartel' }), derecha = crear('div', { className: 'panel-lista' }, titulo);
+    c.replaceWith(crear('div', { className: 'mandos' }, camino, subir, ...botonesDeVista()),
+      crear('div', { className: 'paneles' }, crear('div', { className: 'panel-arbol' }, crear('div', { className: 'cartel', textContent: 'Todas las carpetas' }), arbol), derecha));
+    derecha.append(c);
+    v.append(crear('footer', {}, crear('div'), crear('div', { className: 'cuenta' })));
+    irA = id => {
+      const cambia = id !== donde, l = lugar(id);
+      donde = id;
+      for (let m = madre(id); m; m = madre(m)) desplegadas.add(m);
+      const alto = arbol.scrollTop;
+      arbol.replaceChildren(rama(ESCRITORIO.id));
+      arbol.scrollTop = alto;
+      if (cambia) {   // que la carpeta elegida quede a la vista en el árbol
+        const n = arbol.querySelector('.aqui').getBoundingClientRect(), a = arbol.getBoundingClientRect();
+        arbol.scrollTop += Math.max(0, n.bottom - a.bottom + 5 * U) || Math.min(0, n.top - a.top - 5 * U);
+      }
+      subir.disabled = !madre(id);
+      camino.textContent = id === ESCRITORIO.id ? '/c/' : ruta(l);
+      titulo.textContent = `Contenido de ${l.nombre}`;
+      o.nombre = `Explorando - ${l.nombre}`;
+      v.querySelector('h2').textContent = o.nombre;
+      if (abiertas.has(o.id)) pintarBarra([...abiertas.values()].find(x => x.el.classList.contains('frente'))?.obra.id);
+      // Las carpetas se abren acá mismo; lo demás, en su ventana.
+      listar(c, adentro(id), x => esCarpeta(lugar(x)) ? irA(x) : abrir(x));
+      if (cambia) c.scrollTop = 0;
+    };
+    irA(donde);
+    return () => { irA = () => {}; };
   },
   texto(o, c) { c.replaceChildren(parrafo(o.texto || '')); },
   arte(o, c) {
@@ -232,11 +352,7 @@ const visores = {
     ojo.observe(c);
     return () => ojo.disconnect();
   },
-  carpeta(o, c) {
-    const l = CONTENIDO.filter(x => x.carpeta === o.id);
-    contar(c, l.length);
-    c.replaceChildren(rejilla(l));
-  },
+  carpeta(o, c) { listar(c, adentro(o.id)); },
   buscaminas(o, c) { return buscaminas(c, () => abrir('ayuda-buscaminas'), () => festejar(abiertas.get(o.id).el, reiniciar)); },
   comunidad(o, c) {
     // Falta conectar el servicio de cuentas. Hasta entonces los campos quedan apagados: acá no se pide ni se guarda ninguna clave.
@@ -294,7 +410,7 @@ $('#inicio').onclick = () => {
 const enEscritorio = [...SISTEMA, ...CONTENIDO.filter(o => !o.carpeta)];
 const opcion = (dibujo, texto, onclick) => { const b = crear('button', { innerHTML: chico(dibujo), onclick }); b.append(texto); return b; };
 $('#menu').append(...enEscritorio.map(o => opcion(o.icono || o.tipo, o.nombre, () => abrir(o.id))),
-  crear('hr'), opcion('reiniciar', 'Reiniciar', reiniciar));
+  crear('hr'), opcion('explorador', 'Explorador', () => explorar(ESCRITORIO.id)), opcion('reiniciar', 'Reiniciar', reiniciar));
 /* Los iconos se sueltan en una grilla invisible. Si el lugar está ocupado, van al libre más cercano.
    Cada visitante conserva su propio orden en su navegador. */
 const CELDA = 68 * U, MARGEN = [1 * U, 8 * U];
@@ -339,7 +455,7 @@ for (const o of enEscritorio) {
 ordenar();
 addEventListener('resize', () => ordenar());
 document.addEventListener('pointerdown', e => {
-  if (!e.target.closest('.icono')) document.querySelectorAll('.icono.sel').forEach(i => i.classList.remove('sel'));
+  if (!e.target.closest('.icono,.renglon')) desmarcar();
   if (!e.target.closest('#menu,#inicio')) cerrarMenu();
 });
 document.addEventListener('keydown', e => {
