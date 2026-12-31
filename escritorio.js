@@ -100,7 +100,7 @@ function arrastrar(asa, inicio, mover, alSoltar) {
     let movido = false;
     const seguir = m => {
       if (m.pointerId !== e.pointerId) return;
-      if (!movido && Math.hypot(m.clientX - x, m.clientY - y) < (e.pointerType === 'mouse' ? 6 : 12))   // el dedo tiembla más return;
+      if (!movido && Math.hypot(m.clientX - x, m.clientY - y) < (e.pointerType === 'mouse' ? 6 : 12)) return;   // el dedo tiembla más
       if (!movido) { movido = true; asa.setPointerCapture(e.pointerId); }
       mover(base.x + m.clientX - x, base.y + m.clientY - y);
     };
