@@ -15,6 +15,8 @@ const COMUNIDAD = [
   { id: 'com-publicar', tipo: 'publicar', nombre: 'Publicar', icono: 'apoyo', medida: [360, 370] },
   { id: 'com-usuarios', tipo: 'usuarios', nombre: 'Usuarios', icono: 'comunidad', medida: [360, 360] },
   { id: 'perfil-yo', tipo: 'perfil', de: 'yo', nombre: 'Mi perfil', icono: 'sapo', medida: [380, 420] },
+  { id: 'com-convivencia', tipo: 'texto', nombre: 'Convivencia', icono: 'ayuda', medida: [320, 170],
+    texto: 'Cualquier incomodidad con un usuario de la comunidad se puede conversar sin problemas en Das Mermas.\n\nQuienes iniciaron el ritual podrán ayudar.' },
   { id: 'com-base', tipo: 'base', nombre: 'Base de datos', icono: 'molecula',
     columnas: ['Nombre', 'Tipo', 'Año'],
     filas: [

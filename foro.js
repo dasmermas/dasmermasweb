@@ -8,7 +8,28 @@ const LETRAS_POSTEO = 140;      // letras como máximo por posteo
 const PESO_MAXIMO = 50;         // megas por archivo
 const YO = 'yo';                // la persona que entró
 const CARAS = ['sapo', 'arana', 'pez', 'ostra', 'estrella', 'fogata', 'molecula', 'tostadora', 'discos', 'valija', 'buscaminas', 'ventana'];
-const AUDIO = /\.(mp3|wav|ogg|oga|opus|flac|m4a|aac|aiff?|weba)$/i, IMAGEN = /\.(jpe?g|png|gif|webp|avif|bmp|ico|tiff?|heic)$/i;
+// Solo formatos que andan en cualquier celular y computadora. Los grabadores de iPhone, Samsung y Pixel guardan en m4a.
+const AUDIO = /\.(mp3|m4a|mp4|aac|wav|flac)$/i, IMAGEN = /\.(jpe?g|png|gif|webp)$/i;
+// Sin «image/*»: así el iPhone convierte solo sus fotos HEIC a JPG al elegirlas.
+const ACEPTA = '.mp3,.m4a,.mp4,.aac,.wav,.flac,audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/flac,.jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp';
+
+// Devuelve por qué no sirve un archivo, o '' si está bien.
+async function problema(f, tipo) {
+  if (!tipo) return /\.(ogg|opus|amr|3gp|qta|caf|aiff?|wma)$/i.test(f.name) ? 'Ese formato no suena en todos los celulares. Usa m4a, mp3, wav o flac.'
+    : /\.(heic|heif|tiff?|avif|bmp|svg)$/i.test(f.name) ? 'Esa imagen no se ve en todos los celulares. Usa jpg, png, gif o webp.'
+    : 'Usa un audio (m4a, mp3, wav, flac) o una imagen (jpg, png, gif, webp).';
+  if (f.size > PESO_MAXIMO * 1048576) return `Ese archivo pesa más de ${PESO_MAXIMO} MB.`;
+  if (tipo === 'audio' && /\.(m4a|mp4)$/i.test(f.name)) {
+    // Un m4a puede traer varias cosas adentro. Después de cada «stsd», a 12 letras, dice cuál.
+    const b = new Uint8Array(await f.arrayBuffer()), dentro = [];
+    for (let i = b.indexOf(115); i >= 0; i = b.indexOf(115, i + 1))
+      if (b[i + 1] === 116 && b[i + 2] === 115 && b[i + 3] === 100) dentro.push(String.fromCharCode(...b.subarray(i + 16, i + 20)));
+    if (dentro.some(d => /^(avc|hvc|hev|vp0|av01|mp4v)/.test(d))) return 'Eso es un video. Por ahora solo se pueden subir audios, imágenes y links.';
+    if (dentro.includes('alac')) return 'Esa grabación está en calidad «Sin pérdida» y no suena en todos los celulares. En el iPhone: Ajustes, Notas de Voz, Calidad del audio, Comprimido.';
+    if (!dentro.includes('mp4a')) return 'No se reconoce el audio de ese archivo. Prueba con m4a, mp3, wav o flac.';
+  }
+  return '';
+}
 
 function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
   const usuario = id => USUARIOS.find(u => u.id === id);
@@ -155,8 +176,8 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
     },
 
     publicar(o, c) {
-      let elegido = null;       // { tipo, nombre, url }
-      const archivo = crear('input', { type: 'file', className: 'oculto', accept: 'audio/*,image/*,.flac,.aif,.aiff,.ogg,.opus,.webp,.tif,.tiff', tabIndex: -1 });
+      let elegido = null, ultimo = 0;       // { tipo, nombre, url }
+      const archivo = crear('input', { type: 'file', className: 'oculto', accept: ACEPTA, tabIndex: -1 });
       archivo.setAttribute('aria-label', 'Archivo');
       const link = crear('input', { id: 'publicar-link', type: 'url', className: 'campo', placeholder: 'https://', autocomplete: 'off' });
       const texto = crear('textarea', { id: 'publicar-texto', className: 'campo', maxLength: LETRAS_POSTEO, rows: 2 });
@@ -165,15 +186,16 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
       const soltar = () => { if (elegido?.url.startsWith('blob:')) { URL.revokeObjectURL(elegido.url); ENMEMORIA.delete(elegido.url); } elegido = null; };
       const mostrar = () => {
         previa.replaceChildren(...(elegido ? [elegido.tipo === 'imagen' ? crear('img', { src: elegido.url, alt: elegido.nombre }) : ver[elegido.tipo](elegido)]
-          : [crear('p', { textContent: 'Suelta aquí un audio o una imagen' })]));
+          : [crear('p', { textContent: 'Un audio, una imagen o un link' })]));
         publicar.disabled = !elegido;
       };
-      const tomar = f => {
+      const tomar = async f => {
         if (!f) return;
-        const tipo = f.type.startsWith('audio/') || AUDIO.test(f.name) ? 'audio' : f.type.startsWith('image/') && f.type !== 'image/svg+xml' || IMAGEN.test(f.name) ? 'imagen' : '';
-        if (!tipo) { aviso.textContent = 'Ese archivo no es un audio ni una imagen.'; return; }
-        if (f.size > PESO_MAXIMO * 1048576) { aviso.textContent = `Ese archivo pesa más de ${PESO_MAXIMO} MB.`; return; }
+        const tipo = AUDIO.test(f.name) ? 'audio' : IMAGEN.test(f.name) ? 'imagen' : '', turno = ++ultimo;
+        const mal = await problema(f, tipo);
+        if (turno !== ultimo) return;     // mientras tanto se eligió otra cosa
         soltar();
+        if (mal) { aviso.textContent = mal; mostrar(); return; }
         aviso.textContent = '';
         link.value = '';
         elegido = { tipo, nombre: f.name, url: enMemoria(f) };
@@ -192,6 +214,7 @@ function foro({ crear, boton, parrafo, contar, abrir, repintar }) {
       archivo.onchange = () => { tomar(archivo.files[0]); archivo.value = ''; };
       link.oninput = () => {
         const v = link.value.trim();
+        ultimo++;
         soltar();
         aviso.textContent = '';
         if (v) try {
