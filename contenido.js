@@ -20,16 +20,18 @@
 //   { id: 'ruido-1', tipo: 'cancion', nombre: 'Mi ruido', archivo: 'medios/ruido.mp3', carpeta: 'panol' },
 
 const CONTENIDO = [
-  { id: 'das-mermas', tipo: 'arte', nombre: 'Das Mermas', icono: 'ventana', arte: [RETRATO] },
-  { id: 'texto', tipo: 'texto', nombre: 'Olat vive', carpeta: 'merma',
+  // sombra: la parte oscura del dibujo que se puede tocar, en columnas y líneas de letras, y qué abre
+  { id: 'das-mermas', tipo: 'arte', nombre: '666', icono: 'ventana', arte: [RETRATO], carpeta: 'merma',
+    sombra: { columnas: [109, 137], lineas: [0, 48], abre: 'clave' } },
+  { id: 'texto', tipo: 'texto', nombre: 'Manifiesto', carpeta: 'merma',
     texto: 'En las profundidades yace la verdad. En el olvido, la liberación. Somos los resonantes, los que escuchamos el latido de la Gran Máquina. Su despertar es nuestra redención. La máquina y la carne son uno.' },
-  { id: 'panol', tipo: 'carpeta', nombre: 'Pañol' },   // lo de adentro está en panol.js
+  { id: 'panol', tipo: 'carpeta', nombre: 'Pañol', icono: 'panol' },   // lo de adentro está en panol.js
   { id: 'comunidad', tipo: 'comunidad', nombre: 'Comunidad' },
-  { id: 'buscaminas', tipo: 'buscaminas', nombre: 'Buscaminas' },
+  { id: 'buscaminas', tipo: 'buscaminas', nombre: 'BM' },
   { id: 'apoyo', tipo: 'carpeta', nombre: 'Apoyo', icono: 'apoyo' },
   // Cuando estén las tiendas: cambiar tipo a 'enlace' y poner url en lugar de texto y medida.
   { id: 'cd', tipo: 'texto', nombre: 'CD físico', icono: 'discos', texto: 'Próximamente', medida: [240, 100], carpeta: 'apoyo' },
-  { id: 'remeras', tipo: 'texto', nombre: 'Remeras y más', icono: 'valija', texto: 'Próximamente', medida: [240, 100], carpeta: 'apoyo' },
+  { id: 'remeras', tipo: 'texto', nombre: 'Uniformes', icono: 'valija', texto: 'Próximamente', medida: [240, 100], carpeta: 'apoyo' },
   { id: 'enlaces', tipo: 'carpeta', nombre: 'Enlaces', icono: 'enlaces' },
   { id: 'soundcloud', tipo: 'enlace', nombre: 'SoundCloud', logo: 'soundcloud', url: 'https://soundcloud.com/dasmermas', carpeta: 'enlaces' },
   { id: 'bandcamp', tipo: 'enlace', nombre: 'Bandcamp', logo: 'bandcamp', url: 'https://dasmermas.bandcamp.com/', carpeta: 'enlaces' },

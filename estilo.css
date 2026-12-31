@@ -179,3 +179,5 @@ a.boton:active{background:repeating-conic-gradient(#fff 0 25%,var(--gris) 0 50%)
 .reproductor input::-moz-range-track{height:.4rem;background:#fff;box-shadow:inset var(--p) var(--p) var(--medio),inset var(--p2) var(--p2) var(--oscuro)}
 .reproductor input::-webkit-slider-thumb{-webkit-appearance:none;width:1.1rem;height:1.9rem;margin-top:-.75rem;background:var(--gris);box-shadow:inset var(--p) var(--p) #fff,inset calc(var(--p)*-1) calc(var(--p)*-1) var(--oscuro),inset calc(var(--p2)*-1) calc(var(--p2)*-1) var(--medio)}
 .reproductor input::-moz-range-thumb{width:1.1rem;height:1.9rem;border:0;border-radius:0;background:var(--gris);box-shadow:inset var(--p) var(--p) #fff,inset calc(var(--p)*-1) calc(var(--p)*-1) var(--oscuro)}
+.clave .campo{flex:none}
+.clave .fila{padding:0}

@@ -62,7 +62,8 @@ function rebotar(lienzo, altoBarra) {
     antes = ahora;
     const ix = iman.x - x - ancho / 2, iy = iman.y - y - alto / 2, lejos = Math.hypot(ix, iy);
     let ganas = Math.max(0, Math.min(1, 2 - (performance.now() - iman.cuando) / 1500));
-    if (ganas && document.elementFromPoint(iman.x, iman.y)?.closest('.v')) ganas = 0;   // sobre una ventana no atrae
+    // Con el menú Inicio abierto no atrae, y tampoco sobre una ventana o la barra.
+    if (ganas && (!document.querySelector('#menu').hidden || document.elementFromPoint(iman.x, iman.y)?.closest('.v,#barra'))) ganas = 0;
     if (ganas && lejos > 20 && lejos < ALCANCE) {
       const tiron = FUERZA * ganas * (1 - lejos / ALCANCE) * s;
       dx += ix / lejos * tiron;

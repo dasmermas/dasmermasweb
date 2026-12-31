@@ -48,7 +48,7 @@ const SISTEMA = [
 const OCULTAS = [   // se abren desde otra ventana o desde Inicio, no están en el escritorio
   { id: 'explorador', tipo: 'explorador', nombre: 'Explorador', medida: [620, 400] },
   { id: 'reproductor', tipo: 'reproductor', nombre: 'Reproductor', icono: 'cancion', medida: [340, 156] },
-  { id: 'ayuda-buscaminas', tipo: 'texto', nombre: 'Ayuda del Buscaminas', icono: 'ayuda', medida: [330, 330], texto: `Ya sabes jugar, es el buscaminas. Ojo cuando ganás.
+  { id: 'ayuda-buscaminas', tipo: 'texto', nombre: 'Ayuda de BM', icono: 'ayuda', medida: [300, 252], texto: `Ya sabes jugar, es el buscaminas. Cuando ganas hay premio.
 
 EN LA COMPUTADORA
 Clic izquierdo: descubre la casilla.
@@ -56,10 +56,11 @@ Clic derecho: pone o saca una bandera donde crees que hay una mina.
 
 EN EL CELULAR
 Un toque: descubre la casilla.
-Mantener el dedo apretado: pone o saca una bandera.
-
-ARRIBA
-A la izquierda, las minas que faltan marcar. A la derecha, los segundos. El sapo del medio empieza de nuevo. Si aparece la araña, perdiste. Si aparece la estrella, ganaste.` }
+Mantener el dedo apretado: pone o saca una bandera.` },
+  { id: 'configuracion', tipo: 'texto', nombre: 'Configuración', icono: 'configuracion', medida: [240, 100], texto: 'Sin autorización', dura: 2000 },   // se cierra sola
+  { id: 'clave', tipo: 'clave', nombre: '666', icono: 'ventana', medida: [260, 142], clave: 'Olat', abre: 'novedades' },   // mayúsculas o minúsculas da igual
+  { id: 'novedades', tipo: 'texto', nombre: '666', icono: 'ventana', medida: [300, 120],
+    texto: 'Pronto recibirás novedades, de lo contrario habla con algún miembro del cónclave.' }
 ];
 const obra = id => SISTEMA.find(o => o.id === id) || OCULTAS.find(o => o.id === id) || CONTENIDO.find(o => o.id === id);
 
@@ -196,7 +197,19 @@ function abrir(id) {
   el.addEventListener('pointerdown', () => { if (!el.classList.contains('frente')) alFrente(id); });
   abiertas.set(id, { obra: o, el, limpiar: visores[o.tipo](o, dentro) });
   alFrente(id);
-  el.focus({ preventScroll: true });
+  (el.querySelector('input:enabled.campo') || el).focus({ preventScroll: true });
+  if (o.dura) setTimeout(() => { if (abiertas.get(id)?.el === el) cerrar(id); }, o.dura);
+  if (o.tipo === 'buscaminas') ayudaAlLado(el);
+}
+// La ayuda aparece junto con el juego, a su derecha. Si no entra (celular), queda encima.
+function ayudaAlLado(juego) {
+  abrir('ayuda-buscaminas');
+  const { el } = abiertas.get('ayuda-buscaminas'), hueco = 6 * U, junto = juego.offsetWidth + hueco + el.offsetWidth;
+  if (junto > innerWidth - 8) return;
+  const x = Math.round(Math.min(juego.offsetLeft, innerWidth - 4 - junto));
+  juego.style.left = x + 'px';
+  el.style.left = x + juego.offsetWidth + hueco + 'px';
+  el.style.top = juego.style.top;
 }
 
 function cerrar(id) {
@@ -204,6 +217,7 @@ function cerrar(id) {
   v.limpiar?.();
   v.el.remove();
   abiertas.delete(id);
+  if (id === 'buscaminas' && abiertas.has('ayuda-buscaminas')) cerrar('ayuda-buscaminas');
   if (!SISTEMA.includes(v.obra) && !OCULTAS.includes(v.obra) && v.obra.carpeta !== 'merma') {
     if (merma.includes(id)) merma.splice(merma.indexOf(id), 1);
     merma.unshift(id);
@@ -345,6 +359,15 @@ const visores = {
     c.classList.add('negro');
     const dibujos = o.arte.map(t => crear('pre', { textContent: t }));
     c.replaceChildren(...dibujos);
+    if (o.sombra) c.onclick = e => {
+      const p = e.target.closest('pre');
+      if (!p) return;
+      const lineas = o.arte[dibujos.indexOf(p)].split('\n'), r = p.getBoundingClientRect();
+      const linea = Math.floor((e.clientY - r.top) / r.height * lineas.length), columna = Math.floor((e.clientX - r.left) / r.width * lineas[0].length);
+      const entre = (n, [a, b]) => n >= a && n <= b;
+      // Lo oscuro son los espacios y los puntos.
+      if (entre(linea, o.sombra.lineas) && entre(columna, o.sombra.columnas) && ' .'.includes(lineas[linea][columna])) abrir(o.sombra.abre);
+    };
     const medir = () => dibujos.forEach(p => {
       p.style.fontSize = '10px';
       const w = p.scrollWidth;
@@ -353,6 +376,21 @@ const visores = {
     const ojo = new ResizeObserver(medir);
     ojo.observe(c);
     return () => ojo.disconnect();
+  },
+  clave(o, c) {
+    const campo = crear('input', { type: 'text', className: 'campo', autocomplete: 'off', spellcheck: false }), aviso = parrafo('');
+    campo.setAttribute('autocapitalize', 'off');
+    campo.setAttribute('aria-label', 'Palabra');
+    aviso.setAttribute('role', 'status');
+    const probar = () => {
+      if (campo.value.trim().toLowerCase() === o.clave.toLowerCase()) { cerrar(o.id); return abrir(o.abre); }
+      aviso.textContent = 'Esa no es la palabra.';
+      campo.select();
+    };
+    campo.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); probar(); } };
+    campo.oninput = () => { aviso.textContent = ''; };
+    c.classList.add('gris', 'clave');
+    c.replaceChildren(parrafo('Escribe la palabra'), campo, crear('div', { className: 'fila' }, aviso, boton('Aceptar', probar)));
   },
   carpeta(o, c) { listar(c, adentro(o.id)); },
   buscaminas(o, c) { return buscaminas(c, () => abrir('ayuda-buscaminas'), () => festejar(abiertas.get(o.id).el, reiniciar)); },
@@ -456,7 +494,7 @@ $('#inicio').onclick = () => {
 const enEscritorio = [...SISTEMA, ...CONTENIDO.filter(o => !o.carpeta)];
 const opcion = (dibujo, texto, onclick) => { const b = crear('button', { innerHTML: chico(dibujo), onclick }); b.append(texto); return b; };
 $('#menu').append(...enEscritorio.map(o => opcion(o.icono || o.tipo, o.nombre, () => abrir(o.id))),
-  crear('hr'), opcion('explorador', 'Explorador', () => explorar(ESCRITORIO.id)), opcion('reiniciar', 'Reiniciar', reiniciar));
+  crear('hr'), opcion('explorador', 'Explorador', () => explorar(ESCRITORIO.id)), opcion('configuracion', 'Configuración', () => abrir('configuracion')), opcion('reiniciar', 'Reiniciar', reiniciar));
 /* Los iconos se sueltan en una grilla invisible. Si el lugar está ocupado, van al libre más cercano.
    Cada visitante conserva su propio orden en su navegador. */
 const CELDA = 68 * U, MARGEN = [1 * U, 8 * U];
