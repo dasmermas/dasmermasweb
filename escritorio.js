@@ -47,6 +47,7 @@ const SISTEMA = [
 ];
 const OCULTAS = [   // se abren desde otra ventana o desde Inicio, no están en el escritorio
   { id: 'explorador', tipo: 'explorador', nombre: 'Explorador', medida: [620, 400] },
+  { id: 'reproductor', tipo: 'reproductor', nombre: 'Reproductor', icono: 'cancion', medida: [340, 156] },
   { id: 'ayuda-buscaminas', tipo: 'texto', nombre: 'Ayuda del Buscaminas', icono: 'ayuda', medida: [330, 330], texto: `Ya sabes jugar, es el buscaminas. Ojo cuando ganás.
 
 EN LA COMPUTADORA
@@ -156,6 +157,7 @@ const signo = d => `<svg viewBox="0 0 9 9" shape-rendering="crispEdges" aria-hid
 function abrir(id) {
   const o = obra(id);
   if (!o) return;
+  if (o.tipo === 'cancion') return reproducir(id);   // todas suenan en la misma ventana
   cerrarMenu();
   if (abiertas.has(id)) { alFrente(id); abiertas.get(id).el.focus({ preventScroll: true }); return; }
   const mando = (nombre, d, onclick) => {
@@ -181,7 +183,7 @@ function abrir(id) {
   } else el.append(dentro);
   $('#ventanas').append(el);
   const n = abiertas.size, W = innerWidth, H = innerHeight - BARRA;
-  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], cancion: [320, 130], comunidad: [300, 362], buscaminas: [244, 352] }[o.tipo] || [450, 395];
+  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], comunidad: [300, 362], buscaminas: [244, 352] }[o.tipo] || [450, 395];
   const w = Math.min(ancho * U, W - 8), h = Math.min(o.tipo === 'arte' ? w * .83 + 28 * U : alto * U, H - 8);   // la del dibujo sigue su forma
   el.style.width = w + 'px'; el.style.height = h + 'px';
   const poner = (x, y) => {
@@ -337,7 +339,7 @@ const visores = {
     irA(donde);
     return () => { irA = () => {}; };
   },
-  texto(o, c) { c.replaceChildren(parrafo(o.texto || '')); },
+  texto(o, c) { c.replaceChildren(parrafo(o.texto || ''), ...(o.archivo ? [crear('div', { className: 'fila' }, descargar(o))] : [])); },
   arte(o, c) {
     // Cada dibujo se achica o agranda hasta ocupar el ancho de la ventana, con un tope para el título.
     c.classList.add('negro');
@@ -366,27 +368,71 @@ const visores = {
         crear('label', { className: 'tilde' }, crear('input', { type: 'checkbox' }), 'Quiero recibir novedades por mail'), boton('Asociarme')),
       parrafo('En construcción'));
   },
-  cancion(o, c) {
-    const a = crear('audio', { src: o.archivo, controls: true, preload: 'metadata', muted: sonido.apagado });
-    c.replaceChildren(parrafo(o.nombre), a);
-    return () => a.pause();
+  reproductor(o, c) {
+    const v = c.parentNode, a = crear('audio', { preload: 'metadata', muted: sonido.apagado });
+    const tapa = crear('img', { alt: '' }), nombre = parrafo(''), disco = parrafo(''), tiempo = crear('span', { className: 'tiempo' });
+    const barra = crear('input', { type: 'range', min: 0, max: 1000, value: 0 });
+    barra.setAttribute('aria-label', 'Avance');
+    const PLAY = 'M2 0h1v1h1v1h1v1h1v1h1v1H6v1H5v1H4v1H3v1H2z', PAUSA = 'M1 0h2v9H1zM6 0h2v9H6z';
+    const reloj = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+    const mandar = (nombre, d, onclick) => botonChico(nombre, signo(d), onclick);
+    const hermanas = () => CONTENIDO.filter(x => x.tipo === 'cancion' && x.carpeta === obra(tema).carpeta);
+    const ir = d => { const l = hermanas(), s = l[l.indexOf(obra(tema)) + d]; if (s) ponerTema(s.id); };
+    const atras = mandar('Anterior', 'M0 0h2v9H0zM7 0h1v9H7V8H6V7H5V6H4V5H3V4h1V3h1V2h1V1h1z', () => ir(-1));
+    const tocar = mandar('Tocar', PLAY, () => a.paused ? a.play().catch(() => {}) : a.pause());
+    const adelante = mandar('Siguiente', 'M7 0h2v9H7zM1 0h1v1h1v1h1v1h1v1h1v1H5v1H4v1H3v1H2v1H1z', () => ir(1));
+    const bajar = crear('span');
+    let moviendo = false;
+    const pintar = () => {
+      tocar.innerHTML = signo(a.paused ? PLAY : PAUSA);
+      tocar.title = a.paused ? 'Tocar' : 'Pausa';
+      tocar.setAttribute('aria-label', tocar.title);
+      tiempo.textContent = `${reloj(a.currentTime)} / ${a.duration ? reloj(a.duration) : '-:--'}`;
+      if (!moviendo) barra.value = a.duration ? a.currentTime / a.duration * 1000 : 0;
+    };
+    ['play', 'pause', 'timeupdate', 'loadedmetadata', 'emptied'].forEach(e => a.addEventListener(e, pintar));
+    a.onended = () => ir(1);
+    a.onerror = () => { tiempo.textContent = 'No se pudo cargar'; };
+    barra.oninput = () => { moviendo = true; if (a.duration) tiempo.textContent = `${reloj(barra.value / 1000 * a.duration)} / ${reloj(a.duration)}`; };
+    barra.onchange = () => { moviendo = false; if (a.duration) a.currentTime = barra.value / 1000 * a.duration; };
+    c.classList.add('gris', 'reproductor');
+    c.replaceChildren(tapa, crear('div', { className: 'datos' }, nombre, disco, barra, tiempo), crear('div', { className: 'mandos' }, atras, tocar, adelante, bajar), a);
+    ponerTema = id => {
+      tema = id;
+      const x = obra(id), l = hermanas(), foto = CONTENIDO.find(y => y.tipo === 'foto' && y.carpeta === x.carpeta);
+      tapa.hidden = !foto;
+      if (foto) tapa.src = foto.liviana || foto.archivo;
+      nombre.textContent = x.nombre;
+      disco.textContent = x.carpeta ? obra(x.carpeta).nombre : '';
+      atras.disabled = l[0] === x;
+      adelante.disabled = l.at(-1) === x;
+      bajar.replaceChildren(descargar(x));
+      a.src = x.archivo;
+      pintar();
+      a.play().catch(() => {});
+    };
+    return () => { a.pause(); a.removeAttribute('src'); ponerTema = () => {}; };
   },
   video(o, c) {
     const v = crear('video', { src: o.archivo, controls: true, playsInline: true, preload: 'metadata', muted: sonido.apagado });
-    c.replaceChildren(v);
+    c.replaceChildren(v, crear('div', { className: 'fila' }, descargar(o)));
     return () => v.pause();
   },
   foto(o, c) {
     const grupo = CONTENIDO.filter(x => x.tipo === 'foto' && x.carpeta === o.carpeta);
     let i = grupo.indexOf(o);
     const pinta = () => {
-      const ir = d => () => { i = (i + d + grupo.length) % grupo.length; pinta(); };
-      c.replaceChildren(crear('img', { src: grupo[i].archivo, alt: grupo[i].nombre }));
-      if (grupo.length > 1) c.append(crear('div', { className: 'fila' }, boton('Anterior', ir(-1)), parrafo(grupo[i].nombre), boton('Siguiente', ir(1))));
+      const ir = d => () => { i = (i + d + grupo.length) % grupo.length; pinta(); }, varias = grupo.length > 1;
+      c.replaceChildren(crear('img', { src: grupo[i].liviana || grupo[i].archivo, alt: grupo[i].nombre }),
+        crear('div', { className: 'fila' }, ...(varias ? [boton('Anterior', ir(-1))] : []), parrafo(grupo[i].nombre), descargar(grupo[i]), ...(varias ? [boton('Siguiente', ir(1))] : [])));
     };
     pinta();
   }
 };
+// Un botón que guarda el archivo original en el dispositivo de quien visita.
+const descargar = o => crear('a', { className: 'boton alto', href: o.archivo, download: o.original || '', textContent: 'Descargar', title: `Descargar ${o.nombre}${o.peso ? ` (${o.peso})` : ''}` });
+let tema = null, ponerTema = () => {};
+function reproducir(id) { tema = id; abrir('reproductor'); ponerTema(id); }
 
 /* ---------- Escritorio, menú y barra ---------- */
 function reiniciar() {

@@ -21,6 +21,7 @@ for (const gesto of ['pointerup', 'keydown']) addEventListener(gesto, async () =
 });
 function golpear() {
   // Ni silenciado, ni mientras el escritorio está tapado por el inicio o por el final del Buscaminas.
+  if ([...document.querySelectorAll('audio,video')].some(m => !m.paused)) return;   // no interrumpe la música
   if (sonido.apagado || !sonido.golpe || document.querySelector('#arranque:not([hidden]),#final')) return;
   const s = sonido.contexto.createBufferSource();
   s.buffer = sonido.golpe;

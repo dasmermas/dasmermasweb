@@ -8,6 +8,8 @@
 // logo:    el icono de la página, solo para tipo 'enlace' (están en logos.js)
 // icono:   un icono distinto al que le toca por su tipo (los nombres están en iconos.js)
 // medida:  ancho y alto de la ventana, si hace falta otro tamaño
+// original: el nombre con que se descarga el archivo
+// liviana: una copia chica de la foto, para mirarla más rápido
 // peso:    lo que se lee en la columna Tamaño de la vista detalle, por ejemplo '4,2 MB'
 // fecha:   lo que se lee en la columna Fecha, por ejemplo '12/03/2026'
 // carpeta: el id de la carpeta donde se guarda. Sin carpeta, queda en el escritorio.
@@ -15,18 +17,13 @@
 //          Una carpeta también puede ir dentro de otra.
 //
 // Ejemplo:
-//   { id: 'ruido-1', tipo: 'cancion', nombre: 'Mi ruido', archivo: 'medios/ruido.mp3', carpeta: 'ruidos' },
+//   { id: 'ruido-1', tipo: 'cancion', nombre: 'Mi ruido', archivo: 'medios/ruido.mp3', carpeta: 'panol' },
 
 const CONTENIDO = [
   { id: 'das-mermas', tipo: 'arte', nombre: 'Das Mermas', icono: 'ventana', arte: [RETRATO] },
   { id: 'texto', tipo: 'texto', nombre: 'Olat vive', carpeta: 'merma',
     texto: 'En las profundidades yace la verdad. En el olvido, la liberación. Somos los resonantes, los que escuchamos el latido de la Gran Máquina. Su despertar es nuestra redención. La máquina y la carne son uno.' },
-  { id: 'panol', tipo: 'carpeta', nombre: 'Pañol' },
-  { id: 'discos', tipo: 'carpeta', nombre: 'Discos', icono: 'tostadora', carpeta: 'panol' },
-  { id: 'fotos', tipo: 'carpeta', nombre: 'Fotos', icono: 'ostra', carpeta: 'panol' },
-  { id: 'videos', tipo: 'carpeta', nombre: 'Videos', icono: 'fogata', carpeta: 'panol' },
-  { id: 'stems', tipo: 'carpeta', nombre: 'Stems', icono: 'molecula', carpeta: 'panol' },
-  { id: 'ruidos', tipo: 'carpeta', nombre: 'Ruidos', icono: 'pez', carpeta: 'panol' },
+  { id: 'panol', tipo: 'carpeta', nombre: 'Pañol' },   // lo de adentro está en panol.js
   { id: 'comunidad', tipo: 'comunidad', nombre: 'Comunidad' },
   { id: 'buscaminas', tipo: 'buscaminas', nombre: 'Buscaminas' },
   { id: 'apoyo', tipo: 'carpeta', nombre: 'Apoyo', icono: 'apoyo' },
