@@ -29,9 +29,9 @@ const CONTENIDO = [
   { id: 'comunidad', tipo: 'comunidad', nombre: 'Comunidad' },
   { id: 'buscaminas', tipo: 'buscaminas', nombre: 'BM' },
   { id: 'apoyo', tipo: 'carpeta', nombre: 'Apoyo', icono: 'apoyo' },
-  // Cuando estén las tiendas: cambiar tipo a 'enlace' y poner url en lugar de texto y medida.
-  { id: 'cd', tipo: 'texto', nombre: 'CD físico', icono: 'discos', texto: 'Próximamente', medida: [240, 100], carpeta: 'apoyo' },
-  { id: 'remeras', tipo: 'texto', nombre: 'Uniformes', icono: 'valija', texto: 'Próximamente', medida: [240, 100], carpeta: 'apoyo' },
+  { id: 'cd', tipo: 'enlace', nombre: 'CD físico', icono: 'pilar', url: 'https://www.instagram.com/pilardiscos/', carpeta: 'apoyo' },
+  // Cuando esté la tienda: cambiar tipo a 'enlace' y poner url en lugar de texto y medida.
+  { id: 'remeras', tipo: 'texto', nombre: 'Uniformes', icono: 'pocotiempo', texto: 'Próximamente', medida: [240, 100], carpeta: 'apoyo' },
   { id: 'enlaces', tipo: 'carpeta', nombre: 'Enlaces', icono: 'enlaces' },
   { id: 'soundcloud', tipo: 'enlace', nombre: 'SoundCloud', logo: 'soundcloud', url: 'https://soundcloud.com/dasmermas', carpeta: 'enlaces' },
   { id: 'bandcamp', tipo: 'enlace', nombre: 'Bandcamp', logo: 'bandcamp', url: 'https://dasmermas.bandcamp.com/', carpeta: 'enlaces' },

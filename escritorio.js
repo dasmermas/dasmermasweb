@@ -58,9 +58,9 @@ EN EL CELULAR
 Un toque: descubre la casilla.
 Mantener el dedo apretado: pone o saca una bandera.` },
   { id: 'configuracion', tipo: 'texto', nombre: 'Configuración', icono: 'configuracion', medida: [240, 100], texto: 'Sin autorización', dura: 2000 },   // se cierra sola
-  { id: 'clave', tipo: 'clave', nombre: '666', icono: 'ventana', medida: [260, 142], clave: 'Olat', abre: 'novedades' },   // mayúsculas o minúsculas da igual
+  { id: 'clave', tipo: 'clave', nombre: '', icono: 'ventana', medida: [240, 80], clave: 'Olat', abre: 'novedades' },   // mayúsculas o minúsculas da igual
   { id: 'novedades', tipo: 'texto', nombre: '666', icono: 'ventana', medida: [300, 120],
-    texto: 'Pronto recibirás novedades, de lo contrario habla con algún miembro del cónclave.' }
+    texto: 'Pronto recibirás novedades, de lo contrario habla con algún miembro.' }
 ];
 const obra = id => SISTEMA.find(o => o.id === id) || OCULTAS.find(o => o.id === id) || CONTENIDO.find(o => o.id === id);
 
@@ -184,7 +184,7 @@ function abrir(id) {
   } else el.append(dentro);
   $('#ventanas').append(el);
   const n = abiertas.size, W = innerWidth, H = innerHeight - BARRA;
-  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], comunidad: [300, 362], buscaminas: [244, 352] }[o.tipo] || [450, 395];
+  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], comunidad: [300, 336], buscaminas: [244, 352] }[o.tipo] || [450, 395];
   const w = Math.min(ancho * U, W - 8), h = Math.min(o.tipo === 'arte' ? w * .83 + 28 * U : alto * U, H - 8);   // la del dibujo sigue su forma
   el.style.width = w + 'px'; el.style.height = h + 'px';
   const poner = (x, y) => {
@@ -378,19 +378,21 @@ const visores = {
     return () => ojo.disconnect();
   },
   clave(o, c) {
-    const campo = crear('input', { type: 'text', className: 'campo', autocomplete: 'off', spellcheck: false }), aviso = parrafo('');
+    // Solo el espacio para escribir. Se prueba con Enter; si no es la palabra, todo vuelve a arrancar.
+    const campo = crear('input', { type: 'text', className: 'campo', autocomplete: 'off', spellcheck: false, enterKeyHint: 'go' });
     campo.setAttribute('autocapitalize', 'off');
     campo.setAttribute('aria-label', 'Palabra');
-    aviso.setAttribute('role', 'status');
-    const probar = () => {
-      if (campo.value.trim().toLowerCase() === o.clave.toLowerCase()) { cerrar(o.id); return abrir(o.abre); }
-      aviso.textContent = 'Esa no es la palabra.';
-      campo.select();
+    campo.onkeydown = e => {
+      const palabra = campo.value.trim().toLowerCase();
+      if (e.key !== 'Enter' || !palabra) return;
+      e.preventDefault();
+      e.stopPropagation();   // que esta misma tecla no saltee el arranque
+      if (palabra !== o.clave.toLowerCase()) return reiniciar();
+      cerrar(o.id);
+      abrir(o.abre);
     };
-    campo.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); probar(); } };
-    campo.oninput = () => { aviso.textContent = ''; };
     c.classList.add('gris', 'clave');
-    c.replaceChildren(parrafo('Escribe la palabra'), campo, crear('div', { className: 'fila' }, aviso, boton('Aceptar', probar)));
+    c.replaceChildren(campo);
   },
   carpeta(o, c) { listar(c, adentro(o.id)); },
   buscaminas(o, c) { return buscaminas(c, () => abrir('ayuda-buscaminas'), () => festejar(abiertas.get(o.id).el, reiniciar)); },
@@ -400,7 +402,6 @@ const visores = {
     const grupo = (titulo, ...hijos) => crear('fieldset', { disabled: true }, crear('legend', { textContent: titulo }), ...hijos);
     c.classList.add('gris');
     c.replaceChildren(
-      parrafo('Un lugar para las personas socias de Das Mermas.'),
       grupo('Entrar', campo('Usuario', 'text'), campo('Contraseña', 'password'), boton('Entrar')),
       grupo('Asociarme', campo('Mail', 'email'),
         crear('label', { className: 'tilde' }, crear('input', { type: 'checkbox' }), 'Quiero recibir novedades por mail'), boton('Asociarme')),
