@@ -549,7 +549,7 @@ function reproducir(id) { tema = id; abrir('reproductor'); ponerTema(id); }
 // Las ventanas del foro están en foro.js. repintar cambia el dibujo de un icono del escritorio y de su ventana.
 const salir = () => { sesion.cambiar(false); pasar(CONTENIDO); };
 const contar = (c, n) => { c.closest('.v').querySelector('.cuenta').textContent = n === 1 ? '1 elemento' : `${n} elementos`; };
-const foroAbierto = foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, repintar(id) {
+const foroAbierto = foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repintar(id) {
   const o = obra(id), v = abiertas.get(id);
   o.icono = foroAbierto.miCara();
   enGrilla.get(id)?.querySelector('img').replaceWith(crear('div', { innerHTML: grande(o.icono) }).firstChild);

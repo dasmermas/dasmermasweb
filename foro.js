@@ -34,7 +34,7 @@ async function problema(f, tipo) {
   return '';
 }
 
-function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, repintar }) {
+function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repintar }) {
   const usuario = id => USUARIOS.find(u => u.id === id);
   let actual = 'yo';            // el alias que está usando la persona que entró
   const yo = () => usuario(actual), misAlias = () => USUARIOS.filter(u => u.cuenta === yo().cuenta);
@@ -88,15 +88,8 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
   let cola = [], puesto = -1;   // los posteos por escuchar y cuál suena
   const suena = () => cola[puesto];
   const PLAY = 'M2 0h1v1h1v1h1v1h1v1h1v1H6v1H5v1H4v1H3v1H2z', PAUSA = 'M1 0h2v9H1zM6 0h2v9H6z';
-  const titulo = crear('button', { className: 'titulo', onclick: () => { if (POSTEOS.includes(suena())) abrir('posteo-' + suena().id); } });
-  const reloj2 = crear('span', { className: 'tiempo' }), lugar = crear('span', { className: 'lugar' });
-  const anterior = botonChico('Anterior', signo('M0 0h2v9H0zM7 0h1v9H7V8H6V7H5V6H4V5H3V4h1V3h1V2h1V1h1z'), () => poner(puesto - 1));
-  const pausa = botonChico('Pausa', signo(PAUSA), () => alternar());
-  const siguiente = botonChico('Siguiente', signo('M7 0h2v9H7zM1 0h1v1h1v1h1v1h1v1h1v1H5v1H4v1H3v1H2v1H1z'), () => poner(puesto + 1));
-  const caja = crear('section', { id: 'cola', className: 'alto', hidden: true }, anterior, pausa, siguiente, titulo, reloj2, lugar,
-    botonChico('Cerrar el reproductor', signo('M0 0h2v1h1v1h1v1h1V2h1V1h1V0h1v1H7v1H6v1H5v2h1v1h1v1h1v1H6V7H5V6H4V5v1H3v1H2v1H0V7h1V6h1V5h1V3H2V2H1V1H0z'), () => callar()), audio);
-  caja.setAttribute('aria-label', 'Reproductor');
-  document.body.append(caja);
+  let pintarReproductor = () => {};
+  const mostrar = () => abrir('com-reproductor');
 
   function poner(i) {
     if (!cola[i]) return;
@@ -106,9 +99,16 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
     audio.play().catch(() => {});   // si el formato falla, lo dice onerror
     refrescar();
   }
-  function escuchar(l, desde = 0) { cola = [...l]; poner(desde); }
+  function escuchar(l, desde = 0) { cola = [...l]; poner(desde); mostrar(); }
+  // Tocar un audio suelto lo suma detrás del que suena, sin perder el resto de la cola.
+  function tocarUno(p) {
+    let i = cola.findIndex(q => q.url === p.url);
+    if (i < 0) cola.splice(i = puesto + 1, 0, p);
+    poner(i);
+    mostrar();
+  }
   function encolar(p) {
-    if (!suena()) return escuchar([p]);
+    if (!suena()) return tocarUno(p);
     cola.push(p);
     refrescar();
   }
@@ -119,7 +119,7 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
     audio.removeAttribute('src');
     refrescar();
   }
-  function sacar(url) {           // un posteo que se borró o un archivo que se descartó
+  function sacar(url) {           // un posteo que se borró, un archivo que se descartó o una pista que se quitó de la cola
     const i = cola.findIndex(p => p.url === url);
     if (i < 0) return;
     const sonaba = i === puesto;
@@ -129,21 +129,8 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
     cola[puesto] ? poner(puesto) : callar();
   }
   function refrescar() {
-    const p = suena();
-    caja.hidden = !p;
-    document.body.classList.toggle('con-cola', !!p);
     document.querySelectorAll('.audio-foro').forEach(t => t.pintar());
-    if (!p) return;
-    const de = usuario(p.de);
-    titulo.textContent = de ? `${p.nombre} - ${de.alias}` : p.nombre;
-    titulo.title = titulo.textContent;
-    reloj2.textContent = `${reloj(audio.currentTime)} / ${reloj(audio.duration || p.duracion)}`;
-    lugar.textContent = `${puesto + 1} de ${cola.length}`;
-    pausa.innerHTML = signo(audio.paused ? PLAY : PAUSA);
-    pausa.title = audio.paused ? 'Tocar' : 'Pausa';
-    pausa.setAttribute('aria-label', pausa.title);
-    anterior.disabled = puesto < 1;
-    siguiente.disabled = puesto >= cola.length - 1;
+    pintarReproductor();
   }
   ['play', 'pause', 'timeupdate', 'loadedmetadata'].forEach(ev => audio.addEventListener(ev, refrescar));
   audio.onended = () => cola[puesto + 1] ? poner(puesto + 1) : refrescar();
@@ -169,27 +156,22 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
     return lienzo;
   }
   function verAudio(p) {
-    const lienzo = onda(p), barra = crear('input', { type: 'range', min: 0, max: 1000, value: 0 });
-    barra.setAttribute('aria-label', 'Posición en ' + p.nombre);
-    const este = () => suena()?.url === p.url, tiempo = crear('span', { textContent: '0:00' });
-    const tocar = boton('Tocar', () => este() ? alternar() : escuchar([p]));
-    const mas = boton('A la cola', () => encolar(p));
-    const aviso = crear('p', { className: 'aviso' });
-    const t = crear('div', { className: 'audio-foro' }, crear('b', { textContent: p.nombre }),
-      crear('div', { className: 'onda' }, lienzo, barra), crear('div', { className: 'mandos-foro' }, tocar, ...(p.id ? [mas] : []), tiempo), aviso);
+    const lienzo = onda(p), este = () => suena()?.url === p.url, tiempo = crear('span');
+    const oir = () => este() ? (alternar(), mostrar()) : tocarUno(p);
+    const ver = crear('button', { className: 'onda', title: 'Abrir en el reproductor', onclick: () => este() ? mostrar() : tocarUno(p) }, lienzo);
+    ver.setAttribute('aria-label', `Abrir ${p.nombre} en el reproductor`);
+    const tocar = boton('Tocar', oir), mas = boton('A la cola', () => encolar(p)), aviso = crear('p', { className: 'aviso' });
+    const t = crear('div', { className: 'audio-foro' }, ...(p.titulo ? [] : [crear('b', { textContent: p.nombre })]), ver,
+      crear('div', { className: 'mandos-foro' }, tocar, ...(p.id ? [mas] : []), tiempo), aviso);
     t.pintar = () => {
-      const va = este() && audio.duration ? audio.currentTime / audio.duration : 0;
-      lienzo.pintar(va);
-      barra.value = va * 1000;
-      barra.disabled = !este();
+      lienzo.pintar(este() && audio.duration ? audio.currentTime / audio.duration : 0);
       tocar.textContent = este() && !audio.paused ? 'Pausa' : 'Tocar';
-      tocar.disabled = !!p.falla;
+      tocar.disabled = ver.disabled = !!p.falla;
       mas.disabled = !!p.falla || cola.some(q => q.url === p.url);
       mas.textContent = mas.disabled && !p.falla ? 'En la cola' : 'A la cola';
       aviso.textContent = p.falla ? 'Tu navegador no puede tocar este formato.' : '';
-      tiempo.textContent = `${reloj(este() ? audio.currentTime : 0)} / ${reloj(este() && audio.duration || p.duracion)}`;
+      tiempo.textContent = reloj(p.duracion);
     };
-    barra.oninput = () => { if (este() && audio.duration) { audio.currentTime = barra.value / 1000 * audio.duration; refrescar(); } };
     t.pintar();
     picos(p).then(() => t.pintar(), () => {});
     return t;
@@ -219,6 +201,7 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
       crear('span', { className: 'dibujo' }, dentro), crear('span', { textContent: p.nombre }));
   }
 
+  const botonGuardar = p => crear('button', { className: 'borrar guardar', textContent: guarda.guardado('posteo', p.id) ? 'Guardado' : 'Guardar', onclick: () => guarda.guardarPosteo(p) });
   function tarjeta(p) {
     const u = usuario(p.de);
     const pie = crear('div', { className: 'firma' }, firma(u), crear('time', { textContent: `${cuando(p.fecha)} · ${p.categoria}` }));
@@ -227,7 +210,8 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
       sacar(p.url);
       avisar();
     } }));
-    const c = crear('article', { className: 'posteo' }, pie, ver[p.tipo](p));
+    pie.append(botonGuardar(p));
+    const c = crear('article', { className: 'posteo' }, pie, ...(p.titulo ? [crear('h3', { textContent: p.titulo })] : []), ver[p.tipo](p));
     if (p.texto) c.append(parrafo(p.texto));
     return c;
   }
@@ -241,6 +225,7 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
         if (!hechas.has(p.id)) hechas.set(p.id, tarjeta(p));
         const t = hechas.get(p.id);
         t.querySelector('.alias').replaceWith(firma(usuario(p.de)));
+        t.querySelector('.guardar').textContent = guarda.guardado('posteo', p.id) ? 'Guardado' : 'Guardar';
         if (caja.children[i] !== t) caja.insertBefore(t, caja.children[i] || null);
       });
       if (!l.length) caja.append(crear('p', { className: 'nada', textContent: nada }));
@@ -248,9 +233,65 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
     return caja;
   }
   function vigilar(pintar) { vistas.add(pintar); pintar(); return () => vistas.delete(pintar); }
+  const guarda = guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usuario, ventanaDe, escuchar, reloj });   // guardados.js
 
   /* ---------- Las ventanas ---------- */
   const visores = {
+    ...guarda.visores,
+    // Todo audio suena acá. Minimizar la ventana lo deja sonando; cerrarla lo corta.
+    oir(o, c) {
+      const titulo = crear('b', { className: 'titulo' }), de = crear('div', { className: 'de' }), lleva = crear('span'), dura = crear('span'), aviso = crear('p', { className: 'aviso' });
+      const barra = crear('input', { type: 'range', min: 0, max: 1000, value: 0 }), dibujo = crear('div', { className: 'onda' });
+      barra.setAttribute('aria-label', 'Posición en el audio');
+      barra.oninput = () => { if (audio.duration) { audio.currentTime = barra.value / 1000 * audio.duration; refrescar(); } };
+      const grandote = (texto, d, onclick) => crear('button', { className: 'alto mando', innerHTML: signo(d), onclick }, crear('span', { textContent: texto }));
+      const anterior = grandote('Anterior', 'M0 0h2v9H0zM7 0h1v9H7V8H6V7H5V6H4V5H3V4h1V3h1V2h1V1h1z', () => poner(puesto - 1));
+      const tocar = grandote('Tocar', PLAY, alternar);
+      const siguiente = grandote('Siguiente', 'M7 0h2v9H7zM1 0h1v1h1v1h1v1h1v1h1v1H5v1H4v1H3v1H2v1H1z', () => poner(puesto + 1));
+      const pistas = crear('div', { className: 'pistas campo' }), cuantas = crear('span'), guardar = boton('Guardar como playlist', () => guarda.guardarLista(cola));
+      let lienzo = null, pintada = null, antes = '';
+      pintarReproductor = () => {
+        const p = suena(), autor = p && usuario(p.de);
+        if (p !== pintada || !lienzo) {
+          pintada = p;
+          lienzo = onda(p || { picos: Array(120).fill(0) });
+          dibujo.replaceChildren(lienzo, barra);
+          titulo.textContent = p ? p.nombre : 'Nada sonando';
+          de.replaceChildren(autor ? firma(autor) : crear('span', { textContent: p ? 'Sin publicar' : 'Toca un audio del Canal.' }));
+        }
+        const total = audio.duration || p?.duracion, va = p && audio.duration ? audio.currentTime / audio.duration : 0;
+        lienzo.pintar(va);
+        barra.value = va * 1000;
+        barra.disabled = !p;
+        lleva.textContent = reloj(p ? audio.currentTime : 0);
+        dura.textContent = reloj(p ? total : 0);
+        aviso.textContent = p?.falla ? 'Tu navegador no puede tocar este formato.' : '';
+        const quieto = !p || audio.paused;
+        tocar.lastChild.textContent = quieto ? 'Tocar' : 'Pausa';
+        tocar.querySelector('path').setAttribute('d', quieto ? PLAY : PAUSA);
+        tocar.disabled = !p || !!p.falla;
+        anterior.disabled = puesto < 1;
+        siguiente.disabled = puesto >= cola.length - 1;
+        // La lista se rehace solo si cambió, para no perder dónde está quien la recorre.
+        const ahora = puesto + '|' + cola.map(q => q.url + q.nombre + (q.duracion | 0)).join();
+        if (ahora === antes) return;
+        antes = ahora;
+        cuantas.textContent = cola.length ? `En la cola: ${cola.length}` : 'La cola está vacía';
+        guardar.disabled = !cola.some(q => q.id);
+        pistas.replaceChildren(...cola.map((q, i) => {
+          const f = guarda.pista(q, i, () => poner(i), [guarda.accion('Quitar', q.nombre, () => sacar(q.url))]);
+          f.classList.toggle('sonando', i === puesto);
+          return f;
+        }));
+        pistas.querySelector('.sonando')?.scrollIntoView({ block: 'nearest' });
+      };
+      c.classList.add('gris', 'foro', 'oir-foro');
+      c.replaceChildren(crear('div', { className: 'pantalla' }, titulo, de, dibujo, crear('div', { className: 'tiempos' }, lleva, dura), aviso),
+        crear('div', { className: 'mandos-oir' }, anterior, tocar, siguiente), crear('div', { className: 'linea-foro' }, cuantas, guardar), pistas);
+      pintarReproductor();
+      return () => { pintarReproductor = () => {}; callar(); };
+    },
+
     canal(o, c) {
       let filtro = '', pagina = 0;
       const posteos = lista('Todavía no hay nada de este tipo.');
@@ -296,7 +337,7 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
       archivo.setAttribute('aria-label', 'Archivo');
       const link = crear('input', { id: 'publicar-link', type: 'url', className: 'campo', placeholder: 'https://', autocomplete: 'off' });
       const texto = crear('textarea', { id: 'publicar-texto', className: 'campo', maxLength: LETRAS_POSTEO, rows: 2 });
-      const nombre = crear('input', { id: 'publicar-nombre', className: 'campo', maxLength: 60, autocomplete: 'off' });
+      const nombre = crear('input', { id: 'publicar-nombre', className: 'campo', maxLength: 60, autocomplete: 'off', placeholder: 'Si quieres' });
       const categoria = crear('select', { id: 'publicar-categoria', className: 'campo' });
       const como = crear('select', { id: 'publicar-como', className: 'campo', onchange: () => usar(como.value) });
       const quedan = crear('span'), aviso = crear('p', { className: 'aviso' }), previa = crear('div', { className: 'previa' });
@@ -310,12 +351,10 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
           categoria.replaceChildren(new Option('Elegir...', ''), ...(CATEGORIAS[elegido?.tipo] || []).map(k => new Option(k, k)));
         }
         nombre.disabled = categoria.disabled = !elegido;
-        if (nombre.sugerido === nombre.value) nombre.value = nombre.sugerido = elegido ? elegido.nombre.replace(/\.[a-z0-9]{3,4}$/i, m => elegido.tipo === 'link' ? m : '').slice(0, 60) : '';
         listo();
       };
-      nombre.sugerido = '';
-      const listo = () => { publicar.disabled = !elegido || !categoria.value || !nombre.value.trim(); };
-      nombre.oninput = categoria.onchange = listo;
+      const listo = () => { publicar.disabled = !elegido || !categoria.value; };
+      categoria.onchange = listo;
       const tomar = async f => {
         if (!f) return;
         const tipo = AUDIO.test(f.name) ? 'audio' : IMAGEN.test(f.name) ? 'imagen' : '', turno = ++ultimo;
@@ -330,9 +369,11 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
       };
       const publicar = boton('Publicar', () => {
         if (publicar.disabled) return;
-        POSTEOS.push({ ...elegido, id: 'p' + Date.now(), de: actual, fecha: Date.now(), nombre: nombre.value.trim(), categoria: categoria.value, texto: texto.value.trim() });
+        // Sin título, en las listas se lo nombra por su archivo o su página.
+        const titulo = nombre.value.trim(), propio = elegido.tipo === 'link' ? elegido.nombre.replace(/^www\./, '') : elegido.nombre.replace(/\.[a-z0-9]{3,4}$/i, '');
+        POSTEOS.push({ ...elegido, id: 'p' + Date.now(), de: actual, fecha: Date.now(), titulo, nombre: titulo || propio.slice(0, 60), categoria: categoria.value, texto: texto.value.trim() });
         elegido = null;         // la dirección del archivo ahora es del posteo
-        link.value = texto.value = nombre.value = nombre.sugerido = '';
+        link.value = texto.value = nombre.value = '';
         contarLetras(); mostrar(); avisar();
         abrir('com-canal');
         document.querySelector('.v.frente .dentro')?.scrollTo(0, 0);
@@ -359,7 +400,7 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
       c.classList.add('gris', 'foro');
       c.replaceChildren(previa,
         crear('div', { className: 'elegir' }, boton('Elegir archivo', () => archivo.click()), archivo, crear('label', { htmlFor: link.id, textContent: 'o un link' }), link),
-        crear('label', {}, 'Nombre', nombre), crear('label', {}, 'Categoría', categoria), renglonComo,
+        crear('label', {}, 'Título', nombre), crear('label', {}, 'Categoría', categoria), renglonComo,
         crear('div', { className: 'linea-foro' }, crear('label', { htmlFor: texto.id, textContent: 'Texto corto, si hace falta' }), quedan), texto, aviso,
         crear('div', { className: 'fin' }, publicar));
       contarLetras(); mostrar();
@@ -401,6 +442,7 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
           crear('p', { className: 'suave', textContent: `Desde ${u.desde} · ${cuantos(deUsuario(u.id).length)}` }));
         cabeza.replaceChildren(cara(u, true), datos);
         if (mio) cabeza.append(crear('div', { className: 'acciones' }, boton('Editar', () => editar(u)), boton('Cerrar sesión', salir)));
+        else if (u.cuenta !== yo().cuenta) cabeza.append(crear('div', { className: 'acciones' }, boton(guarda.guardado('usuario', u.id) ? 'Guardado' : 'Guardar', () => guarda.guardarUsuario(u))));
         presentacion.hidden = !u.links?.length;
         presentacion.replaceChildren(...verLinks(u.links || []));
         const grupo = USUARIOS.filter(x => x.cuenta === u.cuenta && (mio || (x !== u && x.vinculado && u.vinculado)));
@@ -537,6 +579,7 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
 
   // Los perfiles y las imágenes no están en la lista del escritorio: se arman al pedirlos.
   function obra(id) {
+    if (id === 'com-reproductor') return { id, tipo: 'oir', nombre: 'Reproductor', icono: 'sonido', medida: [400, 470], oculta: true };
     if (id.startsWith('perfil-')) {
       const u = usuario(id.slice(7));
       return u && { id, tipo: 'perfil', de: u.id, nombre: u.alias, icono: u.cara, medida: [380, 420], oculta: true };
@@ -550,5 +593,5 @@ function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, 
       return p && { id, tipo: 'imagen', url: p.url, nombre: p.nombre, icono: 'foto', medida: [560, 460], oculta: true };
     }
   }
-  return { visores, obra, callar, miCara: () => yo().cara };
+  return { visores, obra: id => obra(id) || guarda.obra(id), callar, miCara: () => yo().cara };
 }

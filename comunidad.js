@@ -7,6 +7,7 @@
 // Se escribe igual que contenido.js, con más tipos:
 //   'puerta': vuelve al primer escritorio
 //   'canal', 'publicar', 'usuarios', 'perfil', 'base': el foro (está en foro.js). La base se arma sola con los posteos.
+//   'guardados': la carpeta de cada persona (está en guardados.js)
 
 const COMUNIDAD = [
   { id: 'puerta-0000', tipo: 'puerta', nombre: '0000', icono: 'enlace' },
@@ -14,6 +15,7 @@ const COMUNIDAD = [
   { id: 'com-publicar', tipo: 'publicar', nombre: 'Publicar', icono: 'apoyo', medida: [360, 450] },
   { id: 'com-usuarios', tipo: 'usuarios', nombre: 'Usuarios', icono: 'comunidad', medida: [360, 360] },
   { id: 'mi-perfil', tipo: 'perfil', nombre: 'Mi perfil', icono: 'sapo', medida: [380, 420] },
+  { id: 'com-guardados', tipo: 'guardados', nombre: 'Guardados', icono: 'carpeta', medida: [380, 340] },
   { id: 'com-base', tipo: 'base', nombre: 'Base de datos', icono: 'molecula', medida: [580, 400] }
 ];
 
@@ -55,6 +57,22 @@ const POSTEOS = [
 [['u2', 'audio', 'campanas', 'Campanas de lata', 'Sample', 150], ['u3', 'imagen', 23, 'Mosaico', 'Textura', 170], ['u1', 'audio', 'viento', 'Viento en la ventana', 'Grabación de campo', 200],
   ['u2', 'audio', 'arpegio', 'Arpegio de juguete', 'Loop', 260], ['u3', 'imagen', 31, 'Ruido blanco', 'Collage', 300], ['u1', 'imagen', 44, 'Placa', 'Foto', 340]
 ].forEach(([de, tipo, cual, nombre, categoria, h], i) => POSTEOS.push({ id: 'p' + (7 + i), de, tipo, fecha: haceHoras(h), nombre, categoria, url: tipo === 'audio' ? audioDeMuestra(cual) : imagenDeMuestra(cual), texto: '' }));
+
+// titulo es opcional. nombre es lo que se ve en las listas: el título o, si no hay, el archivo o la página.
+POSTEOS.forEach(p => { p.titulo = p.nombre; });
+Object.assign(POSTEOS[1], { titulo: '', nombre: 'interferencia' });     // uno sin título, para ver cómo queda
+
+// Lo que guardó la persona que entró. Cómo se escribe cada cosa está explicado en guardados.js.
+const GUARDADOS = [
+  { id: 'g-posteos', tipo: 'carpeta', nombre: 'Posteos', en: '', fija: true },
+  { id: 'g-listas', tipo: 'carpeta', nombre: 'Playlists', en: '', fija: true },
+  { id: 'g-usuarios', tipo: 'carpeta', nombre: 'Usuarios', en: '', fija: true },
+  { id: 'g1', tipo: 'carpeta', nombre: 'Para samplear', en: '' },
+  { id: 'g2', tipo: 'lista', nombre: 'Máquinas', en: 'g-listas', posteos: ['p1', 'p4', 'p7'] },
+  { id: 'g3', tipo: 'posteo', ref: 'p3', en: 'g-posteos' },
+  { id: 'g4', tipo: 'posteo', ref: 'p4', en: 'g1' },
+  { id: 'g5', tipo: 'usuario', ref: 'u1', en: 'g-usuarios' }
+];
 
 // Los archivos de ejemplo se fabrican en el momento, para no cargar material de nadie.
 function audioDeMuestra(cual) {

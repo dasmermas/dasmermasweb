@@ -216,7 +216,9 @@ a.boton:active{background:repeating-conic-gradient(#fff 0 25%,var(--gris) 0 50%)
 .firma time,.suave{color:#595959}
 .alias{display:flex;align-items:center;gap:.5rem;min-height:2rem;font-weight:700}
 .alias:hover,.borrar:hover{background:var(--lima)}
-.borrar{margin-left:auto;min-height:2rem;text-decoration:underline}
+.borrar{min-height:2rem;text-decoration:underline}
+.firma time{flex:1}
+.posteo h3{margin:0;font-size:1.4rem;line-height:1.8rem;overflow-wrap:anywhere}
 .cara-foro{flex:none}
 .foro b{overflow-wrap:anywhere}
 .audio-foro{padding:1rem;display:flex;flex-direction:column;gap:.8rem;background:#000;color:#fff}
@@ -284,7 +286,7 @@ a.boton:active{background:repeating-conic-gradient(#fff 0 25%,var(--gris) 0 50%)
 .base th[aria-sort=descending] button::after{content:' ▼'}
 .ficha{display:flex;align-items:center;gap:.6rem;text-align:left}
 .ficha img{width:1.6rem;height:1.6rem}
-.dentro.suelto{padding:0}
+.dentro.suelto{padding:0;gap:0}
 @media(max-width:600px){.base{flex-direction:column;flex-wrap:nowrap}.categorias{flex:0 0 38%;max-width:none}.base .tabla{flex:1}.base .campo{height:auto}.base td,.base th button{padding-inline:.3rem}.categorias button{min-height:2.4rem;align-items:center}.base :is(th,td):nth-child(4){display:none}}
 
 /* Los links de presentación (links.js) */
@@ -309,16 +311,9 @@ a.boton:active{background:repeating-conic-gradient(#fff 0 25%,var(--gris) 0 50%)
 .grilla-pack button[aria-pressed=true]{background:var(--lima)}
 .grilla-pack .nada{grid-column:1/-1}
 
-/* La cola de audios: una barra fija sobre la barra de tareas, y la cuadrícula de los perfiles */
-#cola{position:fixed;left:0;right:0;bottom:var(--barra);z-index:8999;height:3rem;padding:.4rem;display:flex;align-items:center;gap:.4rem}
-#cola .chico{flex:none;width:2.6rem;height:2.2rem;display:grid;place-items:center}
-#cola .titulo{flex:1;height:2.2rem;padding:0 .6rem;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;font-weight:700;background:#fff;box-shadow:inset var(--p) var(--p) var(--medio),inset calc(var(--p)*-1) calc(var(--p)*-1) #fff}
-#cola .titulo:hover{background:var(--lima)}
-#cola span{flex:none}
-#cola .lugar{color:#595959}
+/* Canal por páginas y la cuadrícula de los perfiles */
 .oir{flex:1 0 100%;display:flex;align-items:center;gap:.5rem}
 .paginas{flex:none;display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.6rem;background:var(--gris)}
-.onda input:disabled{cursor:default}
 .fichas{display:grid;grid-template-columns:repeat(auto-fill,minmax(10rem,1fr));gap:.6rem;padding:.8rem;align-content:start}
 .cuadro{display:flex;flex-direction:column;gap:.3rem;padding:.4rem;text-align:left}
 .cuadro>span:last-child{width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -329,7 +324,51 @@ a.boton:active{background:repeating-conic-gradient(#fff 0 25%,var(--gris) 0 50%)
 .cuadro.link .dibujo>span{display:grid;justify-items:center;gap:.5rem;max-width:100%;padding:.4rem;overflow-wrap:anywhere;text-align:center}
 .cuadro.link img{width:3.2rem;height:3.2rem}
 .cuadro:hover,.cuadro:focus-visible{background:var(--lima)}
-@media(max-width:600px){#cola .lugar{display:none}}
-.con-cola .v.llena{height:calc(100% - var(--barra) - 3rem)!important}
-@media(max-width:600px){.con-cola .v:not(.llena){max-height:max(20rem,calc(100% - var(--barra) - 3rem - var(--y,0px)))}}
 .posteo .alias,.mandos-foro span,.paginas span{flex:none}
+
+/* El reproductor de Comunidad */
+.oir-foro .pantalla{flex:none;padding:1.2rem;display:flex;flex-direction:column;gap:.6rem;background:#000;color:#fff}
+.pantalla .titulo{font-size:1.8rem;line-height:2.2rem;overflow-wrap:anywhere}
+.pantalla .alias:hover{color:#000}
+.pantalla .aviso{color:var(--lima)}
+button.onda{display:block;width:100%}
+.tiempos{display:flex;justify-content:space-between;font-weight:700}
+.mandos-oir{flex:none;display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:.6rem}
+.mando{min-height:4.2rem;display:flex;align-items:center;justify-content:center;gap:.8rem;font-weight:700}
+.mando svg{width:1.8rem;height:1.8rem}
+@media(max-width:600px){.mando{flex-direction:column;gap:.4rem;min-height:5rem}}
+.mando:disabled{color:var(--medio);text-shadow:var(--p) var(--p) #fff}
+.mando:disabled svg,.chico:disabled svg{fill:var(--medio)}
+.oir-foro .linea-foro{margin:0}
+.oir-foro>.pistas{flex:1 1 8rem;height:auto;min-height:8rem;padding:var(--p2);overflow:auto}
+.pista{display:flex;align-items:center}
+.pista>button:first-child{flex:1;display:flex;gap:.6rem;min-height:2.4rem;padding:.3rem .6rem;text-align:left}
+.pista>button:first-child>span:nth-child(2){flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pista:hover{background:var(--lima)}
+.pista.sonando{background:#000;color:#fff}
+.accion{flex:none;min-height:2.4rem;padding:0 .6rem;text-decoration:underline}
+.accion:hover,.accion:focus-visible{background:#000;color:#fff}
+
+/* Guardados (guardados.js) */
+.rejilla-guardado{display:flex;flex-wrap:wrap;gap:.2rem;padding:.8rem}
+.rejilla-guardado .guardado{display:flex;flex-direction:column;align-items:center;gap:.4rem;width:8rem;padding:.5rem .2rem;text-align:center;overflow-wrap:anywhere}
+.guardado:hover,.guardado:focus-visible{background:var(--lima)}
+.rejilla-guardado .nada,.filas-guardado .nada{flex:1}
+.filas-guardado>div{display:flex;align-items:center;border-bottom:var(--p) solid var(--gris)}
+.filas-guardado .guardado{flex:1;display:flex;align-items:center;gap:.6rem;min-height:2.8rem;padding:.3rem .8rem;text-align:left}
+.filas-guardado .guardado span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.guardado img{flex:none}
+.pedir{padding:.6rem;background:var(--gris)}
+.pedir .boton{min-width:0}
+.guardar-en{gap:.8rem}
+.guardar-en b,.guardar-en p{font-weight:700}
+.guardar-en>div:first-child .campo{width:100%}
+.guardar-en>.destinos{flex:1;height:auto;min-height:8rem;padding:var(--p2);overflow:auto}
+.destinos button{display:flex;align-items:center;gap:.6rem;width:100%;min-height:2.4rem;padding:.3rem .6rem;text-align:left}
+.destinos button:hover{background:var(--lima)}
+.destinos button[aria-pressed=true]{background:#000;color:#fff}
+.destinos span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.guardar-en .pedir{padding:0}
+.aire{flex:1}
+.guardar-en .boton{min-width:6rem}
+@media(pointer:coarse){.accion{min-height:2.9rem}}
