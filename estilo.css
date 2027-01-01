@@ -407,3 +407,7 @@ button.onda{display:block;width:100%}
 .tiempos .boton{color:#000;font-weight:400}
 .tiempos .boton:disabled{visibility:hidden}
 .pie-imagen{flex:none;align-self:stretch;display:flex;justify-content:flex-end;padding:.5rem;background:var(--gris);color:#000}
+details{margin:6px 0}
+summary{cursor:pointer;padding:4px 0}
+details ul{margin:4px 0;padding-left:18px}
+details li{margin:4px 0}

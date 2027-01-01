@@ -61,6 +61,23 @@ if (sesion.real) {
   };
 }
 
+const REGLAS = [
+  'Sube cosas tuyas, o que tengas permiso para compartir.',
+  'Trata bien a las demás personas. No se permite acosar, amenazar ni discriminar.',
+  'No publiques datos privados de otra persona, ni fotos o audios suyos sin su permiso.',
+  'No se permite contenido sexual con menores, ni nada ilegal.',
+  'Lo que subes sigue siendo tuyo. Quienes tienen cuenta lo pueden ver, escuchar y descargar.',
+  'Quien administra puede borrar lo que no cumpla estas reglas. Para avisar de algo, escribe por Instagram a @dasmermas.'
+];
+const PRIVACIDAD = [
+  'Guardamos tu mail, tu contraseña cifrada, tus alias, lo que publicas, lo que guardas y a quién sigues.',
+  'Tu mail no se muestra a otros usuarios. Quien administra lo puede ver, pero no puede ver tu contraseña.',
+  'Nadie ve que dos alias son de la misma persona, salvo que los vincules. Quien administra sí lo puede ver.',
+  'Las cuentas y los posteos están en Supabase, en Brasil. Los archivos están en Cloudflare y los mails los manda Brevo. No hay publicidad ni vendemos datos.',
+  'Solo te escribimos para confirmar tu cuenta o cambiar la contraseña, y con novedades si lo elegiste.',
+  'Puedes borrar tu cuenta cuando quieras desde la ventana Comunidad. Se borran también tus alias, tus posteos y tus archivos.'
+];
+
 // La ventana Comunidad cuando las cuentas son de verdad. entrar() abre el segundo escritorio.
 function ventanaDeCuenta({ crear, boton, parrafo, entrar }) {
   const LARGO = 8;                      // letras como mínimo en la contraseña
@@ -110,6 +127,7 @@ function ventanaDeCuenta({ crear, boton, parrafo, entrar }) {
       };
       return f;
     }
+    const plegado = (titulo, renglones) => crear('details', {}, crear('summary', { textContent: titulo }), crear('ul', {}, ...renglones.map(textContent => crear('li', { textContent }))));
     const fila = (...b) => crear('div', { className: 'fila' }, ...b);
 
     /* ---------- Entrar y crear ---------- */
@@ -128,7 +146,8 @@ function ventanaDeCuenta({ crear, boton, parrafo, entrar }) {
           revisar(await b.auth.signUp({ email: d.mail, password: d.nueva, options: { data: { alias: d.alias, novedades: d.novedades } } }));
           confirmar(d.mail);
         }, campo('Alias', 'alias', 'text', 'off', { maxLength: 20 }), mail(), nueva('Contraseña'),
-          crear('label', { className: 'tilde' }, crear('input', { type: 'checkbox', name: 'novedades' }), 'Quiero recibir novedades por mail')));
+          crear('label', { className: 'tilde' }, crear('input', { type: 'checkbox', name: 'novedades' }), 'Quiero recibir novedades por mail'),
+          parrafo('Al crear tu usuario aceptas las reglas.'), plegado('Reglas', REGLAS), plegado('Privacidad', PRIVACIDAD)));
     }
     function confirmar(email) {
       poner(formulario('Confirmar', 'Confirmar', async d => {
