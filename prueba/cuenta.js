@@ -50,7 +50,10 @@ const servicio = (() => {
     return urls;
   }
   const recordada = () => { try { return !!localStorage.getItem(GUARDADA); } catch { return false; } };
-  return { base, pedir, subir, ver, recordada };
+  // El link del mail trae una llave que sirve una sola vez: .../#confirmar=llave. Se saca de la dirección apenas se lee.
+  const llave = SERVICIO.url && /^#confirmar=([\w-]+)$/.exec(location.hash)?.[1];
+  if (llave) history.replaceState(null, '', location.pathname);
+  return { base, pedir, subir, ver, recordada, llave };
 })();
 
 if (sesion.real) {
@@ -63,6 +66,7 @@ if (sesion.real) {
 
 // La ventana Comunidad cuando las cuentas son de verdad. entrar() abre el segundo escritorio.
 function ventanaDeCuenta({ crear, boton, parrafo, entrar }) {
+  const AQUI = location.origin + location.pathname;   // a dónde vuelve el link del mail
   const LARGO = 8;                      // letras como mínimo en la contraseña
   const ALIAS = /^[\p{L}\p{N}_.-]{3,20}$/u;
   const ERRORES = {
@@ -117,7 +121,7 @@ function ventanaDeCuenta({ crear, boton, parrafo, entrar }) {
       poner(...(aviso ? [parrafo(aviso)] : []),
         formulario('Entrar', 'Entrar', async d => {
           const b = await servicio.base(), { error } = await b.auth.signInWithPassword({ email: d.mail, password: d.contrasena });
-          if (error?.code === 'email_not_confirmed') { revisar(await b.auth.resend({ type: 'signup', email: d.mail })); return confirmar(d.mail); }
+          if (error?.code === 'email_not_confirmed') { revisar(await b.auth.resend({ type: 'signup', email: d.mail, options: { emailRedirectTo: AQUI } })); return confirmar(d.mail, d.contrasena); }
           if (error) throw error;
           await adentro();
         }, mail(), campo('Contraseña', 'contrasena', 'password', 'current-password')),
@@ -125,19 +129,29 @@ function ventanaDeCuenta({ crear, boton, parrafo, entrar }) {
         formulario('Crear usuario', 'Crear usuario', async d => {
           const b = await servicio.base();
           if (!revisar(await b.rpc('alias_libre', { nuevo: d.alias }))) throw new Error('Ese alias ya está ocupado.');
-          revisar(await b.auth.signUp({ email: d.mail, password: d.nueva, options: { data: { alias: d.alias, novedades: d.novedades } } }));
-          confirmar(d.mail);
+          revisar(await b.auth.signUp({ email: d.mail, password: d.nueva, options: { emailRedirectTo: AQUI, data: { alias: d.alias, novedades: d.novedades } } }));
+          confirmar(d.mail, d.nueva);
         }, campo('Alias', 'alias', 'text', 'off', { maxLength: 20 }), mail(), nueva('Contraseña'),
           crear('label', { className: 'tilde' }, crear('input', { type: 'checkbox', name: 'novedades' }), 'Quiero recibir novedades por mail'),
           parrafo('Sistema autogestivo, hecho por todos')));
     }
-    function confirmar(email) {
-      poner(formulario('Confirmar', 'Confirmar', async d => {
-        revisar(await (await servicio.base()).auth.verifyOtp({ email, token: d.codigo, type: 'signup' }));
+    // Espera a que aprieten el link del mail. Si lo abren en otro dispositivo, acá se sigue con el botón.
+    function confirmar(email, password) {
+      poner(formulario('Confirmar', 'Ya lo apreté', async () => {
+        const { error } = await (await servicio.base()).auth.signInWithPassword({ email, password });
+        if (error) throw error.code === 'email_not_confirmed' ? new Error('Todavía no se confirmó. Aprieta el link del mail.') : error;
         await adentro();
-      }, parrafo(`Te mandamos un código a ${email}. Si no lo ves, mira en el correo no deseado.`), codigo()),
-        parrafo('Si ya tenías una cuenta con ese mail, no llega ningún código: vuelve y entra.'),
-        fila(boton('Volver', () => inicio()), otroCodigo(async b => b.auth.resend({ type: 'signup', email }))));
+      }, parrafo(`Te mandamos un mail a ${email}. Aprieta el link que trae y listo.`), parrafo('Si no lo ves, mira en el correo no deseado.')),
+        parrafo('Si ya tenías una cuenta con ese mail, no llega nada: vuelve y entra.'),
+        fila(boton('Volver', () => inicio()), otroCodigo(async b => b.auth.resend({ type: 'signup', email, options: { emailRedirectTo: AQUI } }))));
+    }
+    // Llegó desde el link del mail.
+    async function conLlave(token_hash) {
+      poner(parrafo('Confirmando tu cuenta...'));
+      try { revisar(await (await servicio.base()).auth.verifyOtp({ token_hash, type: 'signup' })); } catch (e) {
+        return inicio(e.code === 'otp_expired' ? 'Ese link ya se usó o venció. Entra con tu mail y tu contraseña.' : decir(e));
+      }
+      await adentro();
     }
     function otroCodigo(mandar) {
       const b = boton('Mandar otro', async () => {
@@ -213,6 +227,12 @@ function ventanaDeCuenta({ crear, boton, parrafo, entrar }) {
         }, parrafo('Se borran tus alias, tus posteos, tus archivos y tus guardados. No se puede deshacer.'), campo('Contraseña', 'contrasena', 'password', 'current-password')));
     }
 
+    if (servicio.llave) {
+      const llave = servicio.llave;
+      servicio.llave = '';
+      conLlave(llave).catch(e => inicio(decir(e)));
+      return;
+    }
     if (!sesion.abierta) return inicio();
     poner(parrafo('Un momento...'));
     adentro(false).catch(e => {

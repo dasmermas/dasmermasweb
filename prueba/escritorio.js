@@ -716,5 +716,6 @@ function arrancar() {
   caja.onclick = entrar;
   document.addEventListener('keydown', tecla);
 }
-arrancar();
+// Quien llega desde el link del mail va directo a confirmar, sin la BIOS.
+if (servicio.llave) { $('#arranque').hidden = true; abrir('comunidad'); } else arrancar();
 }
