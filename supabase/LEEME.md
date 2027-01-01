@@ -19,7 +19,8 @@ Estado: los pasos 1 a 7 están hechos: proyecto `comunidad` de Supabase, en São
    - `S3_ACCESS_KEY_ID` y `S3_SECRET_ACCESS_KEY`: las del token de R2
 4. **Función.** Crear una Edge Function llamada `comunidad` con `functions/comunidad/index.ts`. Dejar encendida la verificación de JWT.
 5. **Mails.** En Authentication, SMTP: los datos SMTP de Brevo. La clave SMTP se pega ahí y en ningún otro lado. Hasta entonces Supabase manda muy pocos mails por hora.
-6. **Plantillas de mail.** La página pide un código, no un link. En «Confirm signup» y «Reset password», poner `{{ .Token }}` en el texto y sacar el link. Por ejemplo: `Tu código para entrar a Comunidad es {{ .Token }}`.
+6. **Plantillas de mail.** «Confirm signup» lleva un link a la página: `<a href="{{ .RedirectTo }}#confirmar={{ .TokenHash }}">Entrar a Comunidad</a>`. «Reset password» lleva un código: `{{ .Token }}`, sin link.
+   En Authentication, URL Configuration: Site URL `https://dasmermas.org/` y, en Redirect URLs, `https://dasmermas.org/`, `https://www.dasmermas.org/` y `https://dasmermas.org/prueba/`.
 7. **Ajustes.** Authentication: «Confirm email» encendido y contraseña de 8 letras como mínimo.
 8. **Encender.** En `cuenta.js`, completar `SERVICIO` con la URL del proyecto y la clave *publishable*. Las dos son públicas.
 
