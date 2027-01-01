@@ -4,9 +4,10 @@
 //   { id, tipo: 'carpeta', nombre, en }            fija: true en las tres que vienen hechas
 //   { id, tipo: 'lista', nombre, en, posteos }     una playlist, con los id de sus audios en orden
 //   { id, tipo: 'posteo' | 'usuario', ref, en }    un acceso a un posteo o a un usuario
+// Se cambia la lista y después se llama a cambio(), que la vuelve a pintar y la guarda (datos.js).
 // «en» es la carpeta donde está, o '' si está suelto en Guardados.
 
-function guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usuario, ventanaDe, escuchar, reloj, bajarLista }) {
+function guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usuario, ventanaDe, escuchar, reloj, bajarLista, decir }) {
   const LETRAS = 40;
   const posteo = id => POSTEOS.find(p => p.id === id);
   const uno = id => GUARDADOS.find(g => g.id === id);
@@ -17,8 +18,8 @@ function guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usua
   const adentro = en => GUARDADOS.filter(g => g.en === en && vivo(g)).sort((a, b) => ORDEN[a.tipo] - ORDEN[b.tipo] || !a.fija - !b.fija || (a.fija ? 0 : nombreDe(a).localeCompare(nombreDe(b), 'es')));
   const audiosDe = g => g.posteos.map(posteo).filter(Boolean);
   const buscar = (tipo, ref) => GUARDADOS.find(g => g.tipo === tipo && g.ref === ref);
-  let cuenta = 0;
-  const sumar = g => { GUARDADOS.push({ id: 'n' + ++cuenta, ...g }); avisar(); return GUARDADOS.at(-1); };
+  const cambio = () => { avisar(); datos.guardados().catch(e => { decir(e.message); avisar(); }); };
+  const sumar = g => { GUARDADOS.push({ id: datos.nuevoId(), ...g }); cambio(); return GUARDADOS.at(-1); };
   const abrirUno = g => abrir(g.tipo === 'posteo' ? 'posteo-' + g.ref : g.tipo === 'usuario' ? ventanaDe(usuario(g.ref)) : 'guardado-' + g.id);
 
   // Sacar una carpeta no borra lo que tiene: pasa a la carpeta que la contenía.
@@ -26,7 +27,7 @@ function guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usua
     GUARDADOS.filter(x => x.en === g.id).forEach(x => { x.en = g.en; });
     GUARDADOS.splice(GUARDADOS.indexOf(g), 1);
     cerrar('guardado-' + g.id);
-    avisar();
+    cambio();
   }
 
   // Un renglón para escribir un nombre, sin abrir otra ventana.
@@ -92,11 +93,11 @@ function guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usua
         } else if (ya) ya.en = elegido;
         else sumar({ tipo: pendiente.tipo, ref: pendiente.ref, en: elegido });
         cerrar(o.id);
-        avisar();
+        cambio();
       };
       pintarDestino = () => {
         const ya = yaEsta(), nuevaLista = pendiente.tipo === 'lista';
-        elegido = ya ? ya.en : { posteo: 'g-posteos', lista: 'g-listas', usuario: 'g-usuarios' }[pendiente.tipo];
+        elegido = ya ? ya.en : datos.fija({ posteo: 'Posteos', lista: 'Playlists', usuario: 'Usuarios' }[pendiente.tipo]);
         nombre = crear('input', { id: 'guardar-nombre', className: 'campo', maxLength: LETRAS, autocomplete: 'off', placeholder: 'Nombre de la playlist' });
         nombre.setAttribute('aria-label', 'Nombre de la playlist');
         nombre.onkeydown = e => { if (e.key === 'Enter') guardar(); };
@@ -129,7 +130,7 @@ function guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usua
           const ver = crear('button', { className: 'guardado', innerHTML: ordenando ? chico(iconoDe(g)) : grande(iconoDe(g)), title: n, onclick: () => abrirUno(g) }, crear('span', { textContent: n }));
           if (!ordenando) return ver;
           return crear('div', {}, ver, ...(g.fija ? [] : [
-            ...(g.nombre ? [accion('Renombrar', n, () => pedirNombre(lugar, g.nombre, 'Guardar', x => { g.nombre = x; avisar(); }))] : []),
+            ...(g.nombre ? [accion('Renombrar', n, () => pedirNombre(lugar, g.nombre, 'Guardar', x => { g.nombre = x; cambio(); }))] : []),
             accion('Mover', n, () => elegirDestino({ tipo: g.tipo, g, nombre: n })), accion('Quitar', n, () => quitar(g))]));
         }));
         if (!l.length) cuerpo.append(crear('p', { className: 'nada', textContent: 'Esta carpeta está vacía. Toca «Guardar» en un posteo o en un perfil.' }));
@@ -148,12 +149,12 @@ function guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usua
         const l = audiosDe(g);
         todo.disabled = zip.disabled = !l.length;
         cuerpo.replaceChildren(...l.map((p, i) => pista(p, i, () => escuchar(l, i), [
-          ...(i ? [accion('Subir', p.nombre, () => { const k = g.posteos.indexOf(p.id), antes = g.posteos.indexOf(l[i - 1].id); [g.posteos[k], g.posteos[antes]] = [g.posteos[antes], g.posteos[k]]; avisar(); })] : []),
-          accion('Quitar', p.nombre, () => { g.posteos = g.posteos.filter(x => x !== p.id); avisar(); })])));
+          ...(i ? [accion('Subir', p.nombre, () => { const k = g.posteos.indexOf(p.id), antes = g.posteos.indexOf(l[i - 1].id); [g.posteos[k], g.posteos[antes]] = [g.posteos[antes], g.posteos[k]]; cambio(); })] : []),
+          accion('Quitar', p.nombre, () => { g.posteos = g.posteos.filter(x => x !== p.id); cambio(); })])));
         if (!l.length) cuerpo.append(crear('p', { className: 'nada', textContent: 'No hay audios. En un posteo de audio, toca «Guardar» y elige esta playlist.' }));
       };
       c.classList.add('foro', 'suelto');
-      c.replaceChildren(crear('div', { className: 'herramientas' }, todo, zip, boton('Renombrar', () => pedirNombre(lugar, g.nombre, 'Guardar', n => { g.nombre = n; avisar(); }))), lugar, cuerpo);
+      c.replaceChildren(crear('div', { className: 'herramientas' }, todo, zip, boton('Renombrar', () => pedirNombre(lugar, g.nombre, 'Guardar', n => { g.nombre = n; cambio(); }))), lugar, cuerpo);
       return vigilar(pintar);
     }
   };

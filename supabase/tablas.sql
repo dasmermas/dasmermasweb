@@ -77,6 +77,7 @@ create table public.posteos (
   archivo text unique references public.archivos,
   original text check (char_length(original) between 1 and 200 and original !~ '[/\\[:cntrl:]]'),   -- nombre del archivo con su extensión, para la descarga
   cuerpo text check (char_length(cuerpo) between 1 and 50000),   -- lo que dice un posteo de texto; el .txt queda en archivo
+  principio text generated always as (left(cuerpo, 700)) stored,   -- para las listas, sin traer el texto entero
   picos real[] check (cardinality(picos) <= 120),
   duracion real check (duracion > 0),   -- segundos, solo audios
   creado timestamptz not null default now(),
@@ -165,6 +166,15 @@ begin
   return p;
 end $$;
 
+-- Cambia todos los links de un alias de una vez. Corre con los permisos de quien la llama.
+create function public.guardar_links(p uuid, nuevos jsonb) returns void
+language plpgsql security invoker set search_path = '' as $$
+begin
+  delete from public.links where perfil = p;
+  insert into public.links (perfil, orden, url, icono)
+  select p, n, x ->> 'url', coalesce(x ->> 'icono', 'world') from jsonb_array_elements(nuevos) with ordinality as t(x, n);
+end $$;
+
 -- Los otros alias de la misma persona, solo si los dos lados están vinculados.
 create function public.vinculados(p uuid) returns setof public.perfiles
 language sql stable security definer set search_path = '' as $$
@@ -202,10 +212,10 @@ grant update (alias, sobre, cara, foto, vinculado) on public.perfiles to authent
 grant insert (perfil, tipo, titulo, nombre, categoria, texto, url, archivo, original, cuerpo, picos, duracion) on public.posteos to authenticated;
 grant select, insert, update, delete on public.links to authenticated;
 grant select on public.duenos, public.categorias to authenticated;
-revoke all on function public.es_mio(uuid), public.es_admin(), public.crear_alias(text), public.vinculados(uuid), public.alias_libre(text),
+revoke all on function public.guardar_links(uuid, jsonb), public.es_mio(uuid), public.es_admin(), public.crear_alias(text), public.vinculados(uuid), public.alias_libre(text),
   public.pedir_subida(text, text, bigint), public.archivo_sirve(text, text), public.archivos_sobrantes(), public.soltar_archivo(), public.borrar_perfil()
   from public, anon, authenticated;
-grant execute on function public.es_mio(uuid), public.es_admin(), public.crear_alias(text), public.vinculados(uuid),
+grant execute on function public.guardar_links(uuid, jsonb), public.es_mio(uuid), public.es_admin(), public.crear_alias(text), public.vinculados(uuid),
   public.pedir_subida(text, text, bigint), public.archivo_sirve(text, text) to authenticated;
 grant execute on function public.alias_libre(text) to anon, authenticated;
 -- La función «comunidad» usa service_role para confirmar las subidas y limpiar.
@@ -290,7 +300,7 @@ create policy "cada quien saca lo suyo" on public.guardados for delete to authen
 create policy "cada quien maneja sus playlists" on public.pistas for all to authenticated using (cuenta = auth.uid()) with check (cuenta = auth.uid());
 revoke all on public.guardados, public.pistas from public, anon, authenticated;
 grant select, delete on public.guardados, public.pistas to authenticated;
-grant insert (tipo, nombre, en, posteo, perfil), update (nombre, en) on public.guardados to authenticated;
+grant insert (id, tipo, nombre, en, posteo, perfil), update (nombre, en) on public.guardados to authenticated;
 grant insert (lista, posteo, orden), update (orden) on public.pistas to authenticated;
 revoke all on function public.sin_vueltas(), public.subir_contenido(), public.carpetas_iniciales() from public, anon, authenticated;
 
