@@ -204,24 +204,40 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
   // Baja el archivo original, tal como se subió. En la vista previa de Claude las descargas pasan por su propio permiso.
   let permiso = null;
   window.claude?.use?.('downloads').then(d => { permiso = d; }, () => {});
-  async function bajar(p, b) {
-    const datos = ENMEMORIA.get(p.url), ext = p.tipo === 'audio' ? '.wav' : '.png';
-    const filename = (p.original || p.nombre + ext).replace(/[\\/:*?"<>|]/g, '-');
-    if (!permiso) {
-      const a = crear('a', { href: p.url, download: filename, hidden: true });
-      document.body.append(a);
-      a.click();
-      return a.remove();
-    }
-    try { await permiso.save({ filename, data: datos || await (await fetch(p.url)).blob() }); }
-    catch (mal) {
-      if (mal.code === 'declined') return;
-      const antes = b.textContent;
-      if (antes !== 'Descargar') return;
-      b.textContent = mal.code === 'rejected_extension' ? 'En la web sí' : 'No se pudo';
-      setTimeout(() => { b.textContent = antes; }, 3000);
+  const archivoDe = async p => ENMEMORIA.get(p.url) || (await fetch(p.url)).blob();
+  const sinSignos = t => t.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-');
+  const conSuNombre = p => p.original || p.nombre + (p.tipo === 'audio' ? '.wav' : '.png');
+  // Entrega un archivo. «armar» lo prepara, y mientras tanto y si algo falla lo cuenta el mismo botón.
+  async function entregar(b, filename, armar) {
+    const texto = b.textContent, decir = t => { b.textContent = t; setTimeout(() => { b.textContent = texto; b.disabled = false; }, 3000); };
+    b.disabled = true;
+    try {
+      const data = await armar();
+      if (permiso) await permiso.save({ filename, data });
+      else {
+        const href = URL.createObjectURL(data), a = crear('a', { href, download: filename, hidden: true });
+        document.body.append(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(href), 60000);
+      }
+      b.disabled = false;
+    } catch (mal) {
+      if (mal.code === 'declined') b.disabled = false;
+      else decir(mal.code === 'rejected_extension' ? 'En la web sí' : 'No se pudo');
     }
   }
+  const bajar = (p, b) => entregar(b, sinSignos(conSuNombre(p)), () => archivoDe(p));
+  // Una playlist entera: los audios van numerados, para que queden en su orden.
+  const bajarLista = (nombre, l, b) => entregar(b, sinSignos(nombre) + '.zip', async () => {
+    b.textContent = 'Preparando...';
+    const archivos = [];
+    for (const [i, p] of l.entries()) archivos.push({ datos: await archivoDe(p),
+      nombre: sinSignos(`${String(i + 1).padStart(2, '0')} ${p.nombre} - ${usuario(p.de).alias}${conSuNombre(p).match(/\.[a-z0-9]{3,4}$/i)?.[0] || ''}`) });
+    const zip = await armarZip(archivos);
+    b.textContent = 'Descargar ZIP';
+    return zip;
+  });
   const seBaja = p => p && p.tipo !== 'link';   // un link no es un archivo: se abre
   const botonBajar = p => {
     const b = crear('button', { className: 'borrar', textContent: 'Descargar', title: `Descargar ${p.nombre}`, onclick: () => bajar(p, b) });
@@ -260,7 +276,7 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
     return caja;
   }
   function vigilar(pintar) { vistas.add(pintar); pintar(); return () => vistas.delete(pintar); }
-  const guarda = guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usuario, ventanaDe, escuchar, reloj });   // guardados.js
+  const guarda = guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usuario, ventanaDe, escuchar, reloj, bajarLista });   // guardados.js
 
   /* ---------- Las ventanas ---------- */
   const visores = {

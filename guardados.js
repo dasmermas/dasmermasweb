@@ -6,7 +6,7 @@
 //   { id, tipo: 'posteo' | 'usuario', ref, en }    un acceso a un posteo o a un usuario
 // «en» es la carpeta donde está, o '' si está suelto en Guardados.
 
-function guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usuario, ventanaDe, escuchar, reloj }) {
+function guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usuario, ventanaDe, escuchar, reloj, bajarLista }) {
   const LETRAS = 40, DIBUJO = { audio: 'cancion', imagen: 'foto', link: 'enlace' };
   const posteo = id => POSTEOS.find(p => p.id === id);
   const uno = id => GUARDADOS.find(g => g.id === id);
@@ -142,18 +142,18 @@ function guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usua
     /* ---------- Una playlist ---------- */
     playlist(o, c) {
       const g = uno(o.lista), cuerpo = crear('div', { className: 'pistas' }), lugar = crear('div');
-      const todo = boton('Tocar todo', () => escuchar(audiosDe(g)));
+      const todo = boton('Tocar todo', () => escuchar(audiosDe(g))), zip = boton('Descargar ZIP', () => bajarLista(g.nombre, audiosDe(g), zip));
       const pintar = () => {
         titular(c, o, g.nombre);
         const l = audiosDe(g);
-        todo.disabled = !l.length;
+        todo.disabled = zip.disabled = !l.length;
         cuerpo.replaceChildren(...l.map((p, i) => pista(p, i, () => escuchar(l, i), [
           ...(i ? [accion('Subir', p.nombre, () => { const k = g.posteos.indexOf(p.id), antes = g.posteos.indexOf(l[i - 1].id); [g.posteos[k], g.posteos[antes]] = [g.posteos[antes], g.posteos[k]]; avisar(); })] : []),
           accion('Quitar', p.nombre, () => { g.posteos = g.posteos.filter(x => x !== p.id); avisar(); })])));
         if (!l.length) cuerpo.append(crear('p', { className: 'nada', textContent: 'No hay audios. En un posteo de audio, toca «Guardar» y elige esta playlist.' }));
       };
       c.classList.add('foro', 'suelto');
-      c.replaceChildren(crear('div', { className: 'herramientas' }, todo, boton('Renombrar', () => pedirNombre(lugar, g.nombre, 'Guardar', n => { g.nombre = n; avisar(); }))), lugar, cuerpo);
+      c.replaceChildren(crear('div', { className: 'herramientas' }, todo, zip, boton('Renombrar', () => pedirNombre(lugar, g.nombre, 'Guardar', n => { g.nombre = n; avisar(); }))), lugar, cuerpo);
       return vigilar(pintar);
     }
   };
