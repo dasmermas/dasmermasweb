@@ -20,6 +20,7 @@ const COMUNIDAD = [
 ];
 
 // Los alias del foro, todos inventados. cara: el nombre de un dibujo de iconos.js.
+// Quien sube una foto tiene además foto: [32 píxeles, 16 píxeles], el icono que arma retrato.js.
 // cuenta: de quién es. Los alias de una misma cuenta (el mismo mail) se ven
 // vinculados entre sí solo si los dos tienen vinculado: true.
 const USUARIOS = [

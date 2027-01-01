@@ -574,12 +574,32 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
         const vinculado = crear('input', { id: 'perfil-vinculado', type: 'checkbox', checked: !!u?.vinculado });
         const aviso = crear('p', { className: 'aviso' });
         aviso.setAttribute('role', 'status');
-        const caras = CARAS.map(n => {
-          const b = crear('button', { type: 'button', innerHTML: grande(n), title: n, onclick: () => { elegida = n; marcar(); } });
+        const opcionDeCara = (n, nombre) => {
+          const b = crear('button', { type: 'button', innerHTML: grande(n), title: nombre, onclick: () => { elegida = n; marcar(); } });
           b.cual = n;
-          b.setAttribute('aria-label', 'Dibujo: ' + n);
+          b.setAttribute('aria-label', nombre);
           return b;
+        };
+        // La foto entra en la lista de iconos como uno más, con un nombre propio.
+        const nombreFoto = 'foto-' + Date.now(), caras = CARAS.map(n => opcionDeCara(n, 'Dibujo: ' + n));
+        if (u?.foto) caras.unshift(opcionDeCara(u.cara, 'Tu foto'));
+        const grilla = crear('div', { className: 'caras' }, ...caras);
+        const encuadre = encuadrar(crear, par => {
+          ICONOS[nombreFoto] = par;
+          const nueva = opcionDeCara(nombreFoto, 'Tu foto nueva'), i = caras.findIndex(b => b.cual === nombreFoto);
+          if (i < 0) { caras.unshift(nueva); grilla.prepend(nueva); } else { caras[i].replaceWith(nueva); caras[i] = nueva; }
+          elegida = nombreFoto;
+          marcar();
         });
+        const archivo = crear('input', { type: 'file', className: 'oculto', accept: '.jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp', tabIndex: -1 });
+        archivo.setAttribute('aria-label', 'Foto');
+        archivo.onchange = async () => {
+          const f = archivo.files[0];
+          archivo.value = '';
+          if (!f) return;
+          aviso.textContent = await problema(f, IMAGEN.test(f.name) ? 'imagen' : '') && 'Usa una imagen jpg, png, gif o webp de hasta ' + PESO_MAXIMO + ' MB.';
+          if (!aviso.textContent && !await encuadre.cargar(f)) aviso.textContent = 'No se pudo abrir esa imagen. Prueba con otra.';
+        };
         const marcar = () => caras.forEach(b => {
           b.className = b.cual === elegida ? 'hundido' : 'alto';
           b.setAttribute('aria-pressed', b.cual === elegida);
@@ -591,18 +611,21 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
           if (USUARIOS.some(x => x !== u && simple(x.alias) === simple(nuevo))) { aviso.textContent = 'Ese alias ya está en uso.'; return; }
           const suyos = links.valor();
           if (!suyos) return;
-          const datos = { links: suyos, alias: nuevo, sobre: sobre.value.trim(), cara: elegida, vinculado: vinculado.checked };
+          const datos = { links: suyos, alias: nuevo, sobre: sobre.value.trim(), cara: elegida, foto: CARAS.includes(elegida) ? undefined : ICONOS[elegida], vinculado: vinculado.checked };
           if (u) Object.assign(u, datos);
           else USUARIOS.push({ id: 'a' + Date.now(), cuenta: yo().cuenta, desde: new Date().toLocaleDateString('es', { month: 'long', year: 'numeric' }), ...datos });
           editando = false;
+          c.scrollTo(0, 0);
           usar(u ? u.id : USUARIOS.at(-1).id);
         });
         cabeza.replaceChildren(crear('div', { className: 'edicion' },
           ...(u ? [] : [parrafo('Otro alias con tu mismo mail.')]),
-          crear('label', {}, 'Alias', alias), crear('label', {}, 'Descripción', sobre), links,
+          crear('label', {}, 'Alias', alias), crear('label', {}, 'Descripción', sobre),
+          crear('div', { className: 'linea-foro' }, crear('span', { textContent: 'Tu icono: un dibujo o una foto' }), boton('Subir foto', () => archivo.click()), archivo),
+          encuadre, grilla, links,
           crear('label', { className: 'tilde' }, vinculado, 'Mostrar vinculado con mis otros alias (márcalo en cada uno)'),
-          crear('div', { className: 'caras' }, ...caras), aviso,
-          crear('div', { className: 'fin' }, boton('Cancelar', () => { editando = false; leer(); }), guardar)));
+          aviso,
+          crear('div', { className: 'fin' }, boton('Cancelar', () => { editando = false; leer(); c.scrollTo(0, 0); }), guardar)));
         alias.focus({ preventScroll: true });
       };
       c.classList.add('foro');

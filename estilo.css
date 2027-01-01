@@ -280,6 +280,12 @@ a.boton:active{background:repeating-conic-gradient(#fff 0 25%,var(--gris) 0 50%)
 .edicion{display:flex;flex-direction:column;gap:.8rem}
 .edicion .tilde{display:flex!important;gap:.6rem}.edicion .tilde input{width:1.3rem;height:1.3rem;margin:0}
 .edicion label{display:grid;grid-template-columns:8rem 1fr;align-items:center}
+.encuadre{display:flex;align-items:center;gap:1.2rem}
+.encuadre canvas{flex:none;width:9.6rem;height:9.6rem;image-rendering:pixelated;background:#fff;box-shadow:0 0 0 var(--p) #000;cursor:move;touch-action:none}
+.encuadre>div{flex:1;min-width:0}
+.edicion .encuadre label{display:block}
+.encuadre input{display:block;width:100%;min-height:2.4rem;margin:0;accent-color:#000}
+.edicion .linea-foro{margin:0}
 .caras{display:flex;flex-wrap:wrap;gap:.3rem}
 .caras button{padding:.5rem}
 .negro.grande-foro{padding:0}
