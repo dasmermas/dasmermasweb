@@ -224,7 +224,7 @@ a.boton:active{background:repeating-conic-gradient(#fff 0 25%,var(--gris) 0 50%)
 .onda canvas{display:block;width:100%;height:6rem;image-rendering:pixelated}
 .onda input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .onda:has(:focus-visible){outline:var(--p) dotted #fff}
-.mandos-foro{display:flex;align-items:center;gap:1rem}
+.mandos-foro{display:flex;flex-wrap:wrap;align-items:center;gap:1rem}
 .mandos-foro .boton{color:#000}
 .imagen-foro{display:block;width:100%;background:#000}
 .imagen-foro img,.previa>img{width:100%;max-height:32rem;object-fit:contain;image-rendering:auto}
