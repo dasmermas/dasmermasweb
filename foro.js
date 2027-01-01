@@ -192,7 +192,16 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
     return a;
   }
   const ver = { audio: verAudio, imagen: verImagen, link: verLink };
-  let modo = 'lista';             // cómo se ven los posteos en los perfiles
+  const modo = { perfil: 'lista', base: 'lista' };   // cómo se ven los posteos en los perfiles y en la base de datos
+  function botonesDeModo(donde, alCambiar) {
+    const caja = crear('div', { className: 'filtros' }, ...[['lista', 'Lista'], ['cuadricula', 'Cuadrícula']].map(([m, texto]) => {
+      const b = crear('button', { textContent: texto, onclick: () => { modo[donde] = m; alCambiar(); } });
+      b.modo = m;
+      return b;
+    }));
+    caja.marcar = () => [...caja.children].forEach(b => { b.className = b.modo === modo[donde] ? 'hundido' : 'alto'; b.setAttribute('aria-pressed', b.modo === modo[donde]); });
+    return caja;
+  }
   function ficha(p) {             // un cuadrado de la cuadrícula
     const u = p.tipo === 'link' && new URL(p.url).hostname.replace(/^www\./, '');
     const dentro = p.tipo === 'imagen' ? crear('img', { src: p.url, alt: '' }) : p.tipo === 'audio' ? onda(p)
@@ -542,21 +551,17 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
         alias.focus({ preventScroll: true });
       };
       c.classList.add('foro');
-      const modos = [['lista', 'Lista'], ['cuadricula', 'Cuadrícula']].map(([m, texto]) => {
-        const b = crear('button', { textContent: texto, onclick: () => { modo = m; mostrarPosteos(); } });
-        b.modo = m;
-        return b;
-      });
+      const modos = botonesDeModo('perfil', () => mostrarPosteos());
       const mostrarPosteos = () => {
-        const l = deUsuario(quien().id).sort((a, b) => b.fecha - a.fecha), cuadros = modo === 'cuadricula';
-        modos.forEach(b => { b.className = b.modo === modo ? 'hundido' : 'alto'; b.setAttribute('aria-pressed', b.modo === modo); });
+        const l = deUsuario(quien().id).sort((a, b) => b.fecha - a.fecha), cuadros = modo.perfil === 'cuadricula';
+        modos.marcar();
         barraModos.hidden = !l.length;
         posteos.hidden = cuadros && !!l.length;
         fichas.hidden = !cuadros;
         if (!posteos.hidden) posteos.poner(l);
         fichas.replaceChildren(...(cuadros ? l.map(ficha) : []));
       };
-      const barraModos = crear('div', { className: 'herramientas' }, crear('div', { className: 'filtros' }, ...modos));
+      const barraModos = crear('div', { className: 'herramientas' }, modos);
       c.replaceChildren(cabeza, presentacion, vinculos, barraModos, posteos, fichas);
       return vigilar(() => {
         if (!editando) leer();
@@ -597,16 +602,23 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
           const x = valor(a, orden), y = valor(b, orden);
           return (typeof x === 'number' ? x - y : x.localeCompare(y, 'es')) * (sube ? 1 : -1);
         });
-        cuerpo.replaceChildren(...l.map(p => crear('tr', { onclick: () => abrir('posteo-' + p.id) },
+        // En cuadrícula quedan los títulos de las columnas, que son los que ordenan.
+        const cuadros = modo.base === 'cuadricula';
+        modos.marcar();
+        tabla.classList.toggle('en-cuadros', cuadros);
+        fichas.hidden = !cuadros;
+        fichas.replaceChildren(...(cuadros ? l.map(ficha) : []));
+        cuerpo.replaceChildren(...(cuadros ? [] : l).map(p => crear('tr', { onclick: () => abrir('posteo-' + p.id) },
           crear('td', {}, crear('button', { className: 'ficha', innerHTML: chico({ audio: 'cancion', imagen: 'foto', link: 'enlace' }[p.tipo]) }, p.nombre)),
           crear('td', { textContent: p.categoria }), crear('td', { textContent: usuario(p.de).alias }),
           crear('td', { textContent: new Date(p.fecha).toLocaleDateString('es', { day: '2-digit', month: '2-digit', year: '2-digit' }) }))));
         total.textContent = l.length ? cuantos(l.length) : 'Nada por aquí todavía.';
       };
+      const modos = botonesDeModo('base', () => { tabla.scrollTop = 0; pintar(); }), fichas = crear('div', { className: 'fichas' });
+      const tabla = crear('div', { className: 'tabla campo' }, crear('table', {}, crear('thead', {}, crear('tr', {}, ...cabezas)), cuerpo), fichas);
       buscar.oninput = pintar;
       c.classList.add('gris', 'foro');
-      c.replaceChildren(buscar, crear('div', { className: 'base' }, arbol,
-        crear('div', { className: 'tabla campo' }, crear('table', {}, crear('thead', {}, crear('tr', {}, ...cabezas)), cuerpo))), total);
+      c.replaceChildren(crear('div', { className: 'busca-base' }, buscar, modos), crear('div', { className: 'base' }, arbol, tabla), total);
       return vigilar(pintar);
     },
     posteo(o, c) {
