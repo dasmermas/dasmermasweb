@@ -21,7 +21,9 @@ const COMUNIDAD = [
 // cuenta: de quién es. Los alias de una misma cuenta (el mismo mail) se ven
 // vinculados entre sí solo si los dos tienen vinculado: true.
 const USUARIOS = [
-  { id: 'yo', cuenta: 'yo', alias: 'ejemplo', sobre: 'Este es tu perfil de muestra.', cara: 'sapo', desde: 'diciembre de 2026' },
+  { id: 'yo', cuenta: 'yo', alias: 'ejemplo', sobre: 'Este es tu perfil de muestra.', cara: 'sapo', desde: 'diciembre de 2026',
+    links: [{ url: 'https://dasmermas.bandcamp.com/', icono: 'cd_audio_cd' }, { url: 'https://www.instagram.com/dasmermas/', icono: 'camera' },
+      { url: 'https://open.spotify.com/', icono: 'loudspeaker_rays' }, { url: 'https://www.behance.net/', icono: 'kodak_imaging' }] },
   { id: 'u1', cuenta: 'a', vinculado: true, alias: 'ostra_mutante', sobre: 'Grabo motores y heladeras.', cara: 'ostra', desde: 'marzo de 2026' },
   { id: 'u2', cuenta: 'a', vinculado: true, alias: 'cinta.vieja', sobre: 'Samples de casete.', cara: 'discos', desde: 'mayo de 2026' },
   { id: 'u3', cuenta: 'b', alias: 'pixelina', sobre: 'Imágenes rotas a propósito.', cara: 'arana', desde: 'julio de 2026' },

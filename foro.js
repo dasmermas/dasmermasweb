@@ -287,6 +287,7 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
     perfil(o, c) {
       const mio = !o.de, quien = () => mio ? yo() : usuario(o.de);   // sin «de» es Mi perfil: el alias que se está usando
       const cabeza = crear('div', { className: 'cabeza' }), vinculos = crear('div', { className: 'vinculos' }), posteos = lista('Todavía no publicó nada.');
+      const presentacion = crear('div', { className: 'presentacion' });     // sus links (links.js)
       let editando = false;
       const leer = () => {
         const u = quien();
@@ -294,6 +295,8 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
           crear('p', { className: 'suave', textContent: `Desde ${u.desde} · ${cuantos(deUsuario(u.id).length)}` }));
         cabeza.replaceChildren(cara(u, true), datos);
         if (mio) cabeza.append(crear('div', { className: 'acciones' }, boton('Editar', () => editar(u)), boton('Cerrar sesión', salir)));
+        presentacion.hidden = !u.links?.length;
+        presentacion.replaceChildren(...verLinks(u.links || []));
         const grupo = USUARIOS.filter(x => x.cuenta === u.cuenta && (mio || (x !== u && x.vinculado && u.vinculado)));
         vinculos.hidden = !grupo.length;
         vinculos.replaceChildren(crear('span', { textContent: mio ? 'Mis alias:' : 'Vinculado con:' }), ...grupo.map(x => {
@@ -306,7 +309,8 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
       };
       const editar = u => {         // sin alias, crea uno nuevo
         editando = true;
-        vinculos.hidden = true;
+        vinculos.hidden = presentacion.hidden = true;
+        const links = editarLinks({ crear, boton }, u?.links || []);
         let elegida = u ? u.cara : CARAS.find(n => !misAlias().some(x => x.cara === n));
         const alias = crear('input', { id: 'perfil-alias', className: 'campo', value: u?.alias || '', maxLength: 20, autocomplete: 'off', spellcheck: false });
         const sobre = crear('input', { id: 'perfil-sobre', className: 'campo', value: u?.sobre || '', maxLength: 80, autocomplete: 'off' });
@@ -328,7 +332,9 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
           const nuevo = alias.value.trim();
           if (!/^[\p{L}\p{N}_.-]{3,20}$/u.test(nuevo)) { aviso.textContent = 'El alias lleva de 3 a 20 letras o números, sin espacios.'; return; }
           if (USUARIOS.some(x => x !== u && simple(x.alias) === simple(nuevo))) { aviso.textContent = 'Ese alias ya está en uso.'; return; }
-          const datos = { alias: nuevo, sobre: sobre.value.trim(), cara: elegida, vinculado: vinculado.checked };
+          const suyos = links.valor();
+          if (!suyos) return;
+          const datos = { links: suyos, alias: nuevo, sobre: sobre.value.trim(), cara: elegida, vinculado: vinculado.checked };
           if (u) Object.assign(u, datos);
           else USUARIOS.push({ id: 'a' + Date.now(), cuenta: yo().cuenta, desde: new Date().toLocaleDateString('es', { month: 'long', year: 'numeric' }), ...datos });
           editando = false;
@@ -336,14 +342,14 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
         });
         cabeza.replaceChildren(crear('div', { className: 'edicion' },
           ...(u ? [] : [parrafo('Otro alias con tu mismo mail.')]),
-          crear('label', {}, 'Alias', alias), crear('label', {}, 'Descripción', sobre),
+          crear('label', {}, 'Alias', alias), crear('label', {}, 'Descripción', sobre), links,
           crear('label', { className: 'tilde' }, vinculado, 'Mostrar vinculado con mis otros alias (márcalo en cada uno)'),
           crear('div', { className: 'caras' }, ...caras), aviso,
           crear('div', { className: 'fin' }, boton('Cancelar', () => { editando = false; leer(); }), guardar)));
         alias.focus({ preventScroll: true });
       };
       c.classList.add('foro');
-      c.replaceChildren(cabeza, vinculos, posteos);
+      c.replaceChildren(cabeza, presentacion, vinculos, posteos);
       return vigilar(() => {
         if (!editando) leer();
         posteos.poner(deUsuario(quien().id).sort((a, b) => b.fecha - a.fecha));

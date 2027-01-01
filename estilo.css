@@ -215,3 +215,25 @@ img{image-rendering:pixelated}
 .ficha img{width:1.6rem;height:1.6rem}
 .dentro.suelto{padding:0}
 @media(max-width:600px){.base{flex-direction:column;flex-wrap:nowrap}.arbol{flex:0 0 38%;max-width:none}.base .tabla{flex:1}.base .campo{height:auto}.base td,.base th button{padding-inline:.3rem}.arbol button{min-height:2.4rem;align-items:center}.base :is(th,td):nth-child(4){display:none}}
+
+/* Los links de presentación (links.js) */
+.del-pack{flex:none;display:block;width:3.2rem;height:3.2rem;background:url(pack.webp) 0 0/128rem auto no-repeat;image-rendering:pixelated}
+.presentacion{flex:none;display:flex;flex-wrap:wrap;gap:.2rem;padding:0 .6rem .8rem;background:var(--gris)}
+.presentacion a{display:flex;flex-direction:column;align-items:center;gap:.4rem;width:7.4rem;padding:.5rem .2rem;color:#000;text-align:center;text-decoration:none;overflow-wrap:anywhere}
+.presentacion a:hover,.presentacion a:focus-visible{background:var(--lima)}
+.editar-links,.selector-pack{display:flex;flex-direction:column;gap:.6rem}
+.edicion .editar-links>label{display:block}
+.editar-links ul{margin:0;padding:0;list-style:none;background:#fff;box-shadow:inset 0 0 0 var(--p) var(--medio)}
+.editar-links ul:empty{display:none}
+.editar-links li{display:flex;align-items:center;gap:.8rem;padding:.4rem .6rem}
+.editar-links li>span{flex:1;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.editar-links li>button{flex:none}
+.editar-links li>button:first-child{padding:.3rem}
+.selector-pack{padding:.8rem;box-shadow:inset 0 0 0 var(--p) var(--medio)}
+.selector-pack .renglon{margin:0}
+.selector-pack .renglon b{flex:1}
+.grilla-pack{position:relative;height:21rem;overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(4.2rem,1fr));align-content:start;background:#fff;box-shadow:inset 0 0 0 var(--p) var(--medio)}
+.grilla-pack button{display:grid;place-items:center;height:4.2rem}
+.grilla-pack button:hover,.grilla-pack button:focus-visible{background:var(--gris)}
+.grilla-pack button[aria-pressed=true]{background:var(--lima)}
+.grilla-pack .nada{grid-column:1/-1}
