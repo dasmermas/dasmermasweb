@@ -255,6 +255,7 @@ a.boton:active{background:repeating-conic-gradient(#fff 0 25%,var(--gris) 0 50%)
 .avisos button:hover,.avisos button:focus-visible{background:var(--lima)}
 .aviso{color:#b00000}
 .audio-foro .aviso{color:var(--lima)}
+.aviso.bien{color:#000}
 .aviso:empty{display:none}
 .nada{padding:2rem 1rem;text-align:center}
 .previa{flex:1 0 11rem;display:flex;flex-direction:column;justify-content:center;background:#fff;box-shadow:inset 0 0 0 var(--p) var(--medio)}
@@ -290,7 +291,7 @@ a.boton:active{background:repeating-conic-gradient(#fff 0 25%,var(--gris) 0 50%)
 .caras button{padding:.5rem}
 .negro.grande-foro{padding:0}
 .grande-foro>img{image-rendering:auto}
-@media(pointer:coarse){.foro .campo,.foro textarea.hoja{font-size:16px}.filtros button,.foro .boton{min-height:2.9rem}}
+@media(pointer:coarse){.gris fieldset .campo,.foro .campo,.foro textarea.hoja{font-size:16px}.filtros button,.foro .boton{min-height:2.9rem}}
 .gris select.campo{padding:0 .3rem;-webkit-appearance:none;appearance:none;background:#fff linear-gradient(45deg,#0000 50%,#000 50%) no-repeat right .9rem center/.5rem .5rem}
 .gris select.campo:disabled{background:var(--gris)}
 .vinculos{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;padding:0 1.2rem 1rem;background:var(--gris)}

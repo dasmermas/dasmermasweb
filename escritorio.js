@@ -192,7 +192,7 @@ function abrir(id) {
   } else el.append(dentro);
   $('#ventanas').append(el);
   const n = abiertas.size, W = innerWidth, H = innerHeight - BARRA;
-  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], comunidad: sesion.abierta ? [260, 130] : [300, 414], buscaminas: [244, 352] }[o.tipo] || [450, 395];
+  const [ancho, alto] = o.medida || { texto: [360, 190], arte: [640, 560], comunidad: sesion.real ? [320, 470] : sesion.abierta ? [260, 130] : [300, 414], buscaminas: [244, 352] }[o.tipo] || [450, 395];
   const w = Math.min(ancho * U, W - 8), h = Math.min(o.tipo === 'arte' ? w * .83 + 28 * U : alto * U, H - 8);   // la del dibujo sigue su forma
   el.style.width = w + 'px'; el.style.height = h + 'px';
   const poner = (x, y) => {
@@ -463,6 +463,7 @@ const visores = {
     return () => { DM.alGolpear = () => {}; };
   },
   comunidad(o, c) {
+    if (sesion.real) return ventanaDeCuenta({ crear, boton, parrafo, entrar: () => pasar(COMUNIDAD) })(o, c);   // cuenta.js
     c.classList.add('gris');
     if (sesion.abierta) return c.replaceChildren(parrafo(`Ya estás dentro como ${sesion.alias}.`),
       crear('div', { className: 'fila' }, boton('Volver', () => pasar(COMUNIDAD))));
