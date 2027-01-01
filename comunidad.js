@@ -6,13 +6,13 @@
 //
 // Se escribe igual que contenido.js, con más tipos:
 //   'puerta': vuelve al primer escritorio
-//   'canal', 'publicar', 'usuarios', 'perfil', 'base': el foro (está en foro.js). La base se arma sola con los posteos.
+//   'portal', 'publicar', 'usuarios', 'perfil', 'base': el foro (está en foro.js). La base se arma sola con los posteos.
 //   'guardados': la carpeta de cada persona (está en guardados.js)
 
 const COMUNIDAD = [
   { id: 'puerta-0000', tipo: 'puerta', nombre: '0000', icono: 'enlace' },
-  { id: 'com-canal', tipo: 'canal', nombre: 'Canal', icono: 'canal', medida: [440, 500] },
-  { id: 'com-publicar', tipo: 'publicar', nombre: 'Publicar', icono: 'apoyo', medida: [360, 450] },
+  { id: 'com-portal', tipo: 'portal', nombre: 'Portal', icono: 'canal', medida: [440, 500] },
+  { id: 'com-publicar', tipo: 'publicar', nombre: 'Publicar', icono: 'apoyo', medida: [380, 490] },
   { id: 'com-usuarios', tipo: 'usuarios', nombre: 'Usuarios', icono: 'comunidad', medida: [360, 360] },
   { id: 'mi-perfil', tipo: 'perfil', nombre: 'Mi perfil', icono: 'sapo', medida: [380, 420] },
   { id: 'com-guardados', tipo: 'guardados', nombre: 'Guardados', icono: 'carpeta', medida: [380, 340] },
@@ -29,20 +29,24 @@ const USUARIOS = [
   { id: 'u1', cuenta: 'a', vinculado: true, alias: 'ostra_mutante', sobre: 'Grabo motores y heladeras.', cara: 'ostra', desde: 'marzo de 2026' },
   { id: 'u2', cuenta: 'a', vinculado: true, alias: 'cinta.vieja', sobre: 'Samples de casete.', cara: 'discos', desde: 'mayo de 2026' },
   { id: 'u3', cuenta: 'b', alias: 'pixelina', sobre: 'Imágenes rotas a propósito.', cara: 'arana', desde: 'julio de 2026' },
-  { id: 'u4', cuenta: 'c', alias: 'tostador3000', sobre: 'Junto links útiles.', cara: 'tostadora', desde: 'octubre de 2026' }
+  { id: 'u4', cuenta: 'c', alias: 'tostador3000', sobre: 'Junto links útiles.', cara: 'tostadora', desde: 'octubre de 2026' },
+  { id: 'u5', cuenta: 'd', alias: 'renglon_torcido', sobre: 'Escribo cortito.', cara: 'pez', desde: 'noviembre de 2026' }
 ];
 
 // Los archivos de la muestra viven en la memoria de esta pestaña: dirección -> archivo.
 const ENMEMORIA = new Map();
 function enMemoria(archivo) { const url = URL.createObjectURL(archivo); ENMEMORIA.set(url, archivo); return url; }
 
-// Los posteos del foro, también inventados. tipo: 'audio' | 'imagen' | 'link'. Hasta 140 letras de texto.
+// Los posteos del foro, también inventados. tipo: 'audio' | 'imagen' | 'texto' | 'link'. Hasta 140 letras de descripción, en texto.
+// Los de tipo 'texto' son un archivo .txt como cualquier otro; cuerpo es lo que dice, para mostrarlo y buscarlo.
 // categoria: una de las de su tipo, en CATEGORIAS.
 const CATEGORIAS = {
   audio: ['Canción', 'Sample', 'Loop', 'Grabación de campo', 'Voz', 'Otro audio'],
   imagen: ['Foto', 'Dibujo', 'Collage', 'Textura', 'Otra imagen'],
+  texto: ['Poema', 'Cuento', 'Letra de canción', 'Ensayo', 'Nota', 'Otro texto'],
   link: ['Herramienta', 'Archivo y biblioteca', 'Música', 'Video', 'Lectura', 'Otro link']
 };
+const ICONO_DE = { audio: 'cancion', imagen: 'foto', texto: 'texto', link: 'enlace' };
 const haceHoras = h => Date.now() - h * 3600000;
 const POSTEOS = [
   { id: 'p1', de: 'u1', tipo: 'audio', fecha: haceHoras(.4), nombre: 'Heladera en re', categoria: 'Grabación de campo', url: audioDeMuestra('zumbido'), texto: 'La heladera de la cocina, bajada una octava. Úsenla.' },
@@ -57,6 +61,26 @@ const POSTEOS = [
 [['u2', 'audio', 'campanas', 'Campanas de lata', 'Sample', 150], ['u3', 'imagen', 23, 'Mosaico', 'Textura', 170], ['u1', 'audio', 'viento', 'Viento en la ventana', 'Grabación de campo', 200],
   ['u2', 'audio', 'arpegio', 'Arpegio de juguete', 'Loop', 260], ['u3', 'imagen', 31, 'Ruido blanco', 'Collage', 300], ['u1', 'imagen', 44, 'Placa', 'Foto', 340]
 ].forEach(([de, tipo, cual, nombre, categoria, h], i) => POSTEOS.push({ id: 'p' + (7 + i), de, tipo, fecha: haceHoras(h), nombre, categoria, url: tipo === 'audio' ? audioDeMuestra(cual) : imagenDeMuestra(cual), texto: '' }));
+
+const textoDeMuestra = (nombre, cuerpo) => ({ tipo: 'texto', nombre, cuerpo, url: enMemoria(archivoDeTexto(cuerpo)) });
+POSTEOS.push(
+  { id: 'p13', de: 'u5', fecha: haceHoras(14), categoria: 'Poema', texto: 'Para leer con la heladera prendida.',
+    ...textoDeMuestra('Dos de la mañana', 'La heladera habla sola.\nYo le contesto bajito\npara no despertar al horno.\n\nDice que el frío es un trabajo.\nDice que nadie le pregunta.\n\nLe pregunto.\nSe apaga.') },
+  { id: 'p14', de: 'u1', fecha: haceHoras(96), categoria: 'Nota', texto: '',
+    ...textoDeMuestra('Ruidos que me faltan', 'Lista de ruidos para grabar:\n\n- El ascensor cuando frena entre dos pisos.\n- Una bolsa de arroz cayendo de a poco.\n- El tren visto desde abajo del puente.\n- La persiana del kiosco a las siete.\n- Alguien que busca las llaves y no las encuentra.\n- El zumbido del cartel de la farmacia.\n- Un ventilador con una hoja seca adentro.\n- El lavarropas en la última vuelta.\n- Una radio mal sintonizada en otro cuarto.\n\nSi alguien ya grabó alguno, que lo suba.') }
+);
+
+// A quién sigue la persona que entró y sus avisos. Explicado en avisos.js.
+const SEGUIDOS = ['u1', 'u3'];
+const AVISOS = [{ posteo: 'p1', leido: false }, { posteo: 'p5', leido: true }];
+// Solo de la muestra: lo que publica cada uno a los pocos segundos de seguirlo, para ver cómo llega un aviso.
+const NUEVOS = {
+  u1: () => ({ tipo: 'audio', nombre: 'Motor de ascensor', categoria: 'Grabación de campo', url: audioDeMuestra('zumbido') }),
+  u2: () => ({ tipo: 'audio', nombre: 'Casete mojado', categoria: 'Loop', url: audioDeMuestra('golpes') }),
+  u3: () => ({ tipo: 'imagen', nombre: 'Estática', categoria: 'Textura', url: imagenDeMuestra(58) }),
+  u4: () => ({ tipo: 'link', nombre: 'Wikimedia Commons', categoria: 'Archivo y biblioteca', url: 'https://commons.wikimedia.org/' }),
+  u5: () => ({ categoria: 'Poema', ...textoDeMuestra('Persiana', 'Baja de golpe\nla persiana del kiosco.\nLa calle aplaude.') })
+};
 
 // titulo es opcional. nombre es lo que se ve en las listas: el título o, si no hay, el archivo o la página.
 POSTEOS.forEach(p => { p.titulo = p.nombre; });
@@ -73,6 +97,9 @@ const GUARDADOS = [
   { id: 'g4', tipo: 'posteo', ref: 'p4', en: 'g1' },
   { id: 'g5', tipo: 'usuario', ref: 'u1', en: 'g-usuarios' }
 ];
+
+// Lo que se escribe en la página se guarda como .txt. La marca del principio hace que las tildes se lean bien en todos lados.
+function archivoDeTexto(cuerpo) { return new Blob(['\uFEFF' + cuerpo], { type: 'text/plain;charset=utf-8' }); }
 
 // Los archivos de ejemplo se fabrican en el momento, para no cargar material de nadie.
 function audioDeMuestra(cual) {

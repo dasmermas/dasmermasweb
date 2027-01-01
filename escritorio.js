@@ -186,7 +186,7 @@ function abrir(id) {
     el.classList.add('explorador');
     el.append(crear('div', { className: 'mandos' }, crear('div', { className: 'ruta', textContent: ruta(o) }), ...botonesDeVista(),
       botonChico('Explorador', chico('explorador'), () => explorar(o.id), true)), dentro, crear('footer', {}, crear('div'), crear('div', { className: 'cuenta' })));
-  } else if (o.tipo === 'canal') {
+  } else if (o.tipo === 'portal') {
     el.classList.add('explorador');
     el.append(crear('div', { className: 'mandos' }, crear('div', { className: 'ruta', textContent: ruta(o) })), dentro, crear('footer', {}, crear('div'), crear('div', { className: 'cuenta' })));
   } else el.append(dentro);
@@ -561,11 +561,15 @@ Object.assign(visores, foroAbierto.visores);
 /* ---------- Escritorio, menú y barra ---------- */
 function limpiarEscritorio() {
   cerrarMenu();
-  foroAbierto.callar();
+  foroAbierto.irse();
   [...abiertas.keys()].forEach(id => { if (abiertas.has(id)) cerrar(id); });
   merma.length = 0;
 }
-function reiniciar() { limpiarEscritorio(); arrancar(); }
+function reiniciar() {
+  limpiarEscritorio();
+  if (contenido === COMUNIDAD) foroAbierto.entrar();
+  arrancar();
+}
 function cerrarMenu() {
   $('#menu').hidden = true;
   $('#inicio').className = 'alto';
@@ -643,6 +647,7 @@ function pasar(destino) {
   caja.hidden = false;
   contenido = destino;
   armar();
+  if (destino === COMUNIDAD) foroAbierto.entrar();
   romper(caja, quieto);
   setTimeout(() => { caja.hidden = true; }, T_ROTURA);
 }

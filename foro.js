@@ -1,33 +1,45 @@
-// EL FORO DE COMUNIDAD: Canal, Publicar, Usuarios, los perfiles y la Base de datos.
+// EL FORO DE COMUNIDAD: Portal, Publicar, Usuarios, los perfiles y la Base de datos.
 //
 // Esto es una MUESTRA: lo que se publica vive solo en esta pestaña y se borra al recargar. Nada se envía.
 // Los usuarios y posteos inventados están en comunidad.js. Cuando exista el servicio de cuentas,
 // cambian de dónde salen USUARIOS y POSTEOS y qué hace publicar(); las ventanas quedan igual.
 
-const POR_PAGINA = 10;          // posteos por página en Canal
+const POR_PAGINA = 10;          // posteos por página en Portal
 const EN_COLA = 25;             // audios que se ponen en cola de una vez
-const LETRAS_POSTEO = 140;      // letras como máximo por posteo
+const LETRAS_POSTEO = 140;      // letras como máximo en la descripción
+const LETRAS_TEXTO = 50000;     // letras como máximo en un texto (.txt)
 const PESO_MAXIMO = 50;         // megas por archivo
 const ALIAS_MAXIMOS = 5;        // por mail
-const TIPOS = { audio: 'Audios', imagen: 'Imágenes', link: 'Links' };
+const TIPOS = { audio: 'Audios', imagen: 'Imágenes', texto: 'Textos', link: 'Links' };
 const CARAS = ['sapo', 'arana', 'pez', 'ostra', 'estrella', 'fogata', 'molecula', 'tostadora', 'discos', 'valija', 'buscaminas', 'ventana'];
 // Solo formatos que andan en cualquier celular y computadora. Los grabadores de iPhone, Samsung y Pixel guardan en m4a.
-const AUDIO = /\.(mp3|m4a|mp4|aac|wav|flac)$/i, IMAGEN = /\.(jpe?g|png|gif|webp)$/i;
+const AUDIO = /\.(mp3|m4a|mp4|aac|wav|flac)$/i, IMAGEN = /\.(jpe?g|png|gif|webp)$/i, TEXTO = /\.txt$/i;
 // Sin «image/*»: así el iPhone convierte solo sus fotos HEIC a JPG al elegirlas.
-const ACEPTA = '.mp3,.m4a,.mp4,.aac,.wav,.flac,audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/flac,.jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp';
+const ACEPTA = '.mp3,.m4a,.mp4,.aac,.wav,.flac,audio/mpeg,audio/mp4,audio/x-m4a,audio/aac,audio/wav,audio/flac,.jpg,.jpeg,.png,.gif,.webp,image/jpeg,image/png,image/gif,image/webp,.txt,text/plain';
+
+// Lo que dice un .txt. Los viejos de Windows no vienen en UTF-8. Devuelve null si no es texto.
+async function leerTexto(f) {
+  const b = new Uint8Array(await f.arrayBuffer());
+  const leer = (modo, fatal) => new TextDecoder(modo, { fatal }).decode(b);
+  let t;
+  if (b[0] === 255 && b[1] === 254) t = leer('utf-16le');
+  else if (b[0] === 254 && b[1] === 255) t = leer('utf-16be');
+  else try { t = leer('utf-8', true); } catch { t = leer('windows-1252'); }
+  return t.includes('\0') ? null : t.replace(/\r\n?/g, '\n');
+}
 
 // Devuelve por qué no sirve un archivo, o '' si está bien.
 async function problema(f, tipo) {
   if (!tipo) return /\.(ogg|opus|amr|3gp|qta|caf|aiff?|wma)$/i.test(f.name) ? 'Ese formato no suena en todos los celulares. Usa m4a, mp3, wav o flac.'
     : /\.(heic|heif|tiff?|avif|bmp|svg)$/i.test(f.name) ? 'Esa imagen no se ve en todos los celulares. Usa jpg, png, gif o webp.'
-    : 'Usa un audio (m4a, mp3, wav, flac) o una imagen (jpg, png, gif, webp).';
+    : 'Usa un audio (m4a, mp3, wav, flac), una imagen (jpg, png, gif, webp) o un texto (txt).';
   if (f.size > PESO_MAXIMO * 1048576) return `Ese archivo pesa más de ${PESO_MAXIMO} MB.`;
   if (tipo === 'audio' && /\.(m4a|mp4)$/i.test(f.name)) {
     // Un m4a puede traer varias cosas adentro. Después de cada «stsd», a 12 letras, dice cuál.
     const b = new Uint8Array(await f.arrayBuffer()), dentro = [];
     for (let i = b.indexOf(115); i >= 0; i = b.indexOf(115, i + 1))
       if (b[i + 1] === 116 && b[i + 2] === 115 && b[i + 3] === 100) dentro.push(String.fromCharCode(...b.subarray(i + 16, i + 20)));
-    if (dentro.some(d => /^(avc|hvc|hev|vp0|av01|mp4v)/.test(d))) return 'Eso es un video. Por ahora solo se pueden subir audios, imágenes y links.';
+    if (dentro.some(d => /^(avc|hvc|hev|vp0|av01|mp4v)/.test(d))) return 'Eso es un video. Por ahora solo se pueden subir audios, imágenes, textos y links.';
     if (dentro.includes('alac')) return 'Esa grabación está en calidad «Sin pérdida» y no suena en todos los celulares. En el iPhone: Ajustes, Notas de Voz, Calidad del audio, Comprimido.';
     if (!dentro.includes('mp4a')) return 'No se reconoce el audio de ese archivo. Prueba con m4a, mp3, wav o flac.';
   }
@@ -65,7 +77,7 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
     return b;
   }
 
-  /* ---------- Los tres protagonistas: audio, imagen y link ---------- */
+  /* ---------- Los protagonistas: audio, imagen, texto y link ---------- */
   const reloj = s => Number.isFinite(s) ? `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}` : '0:00';
   async function picos(p) {     // la forma de la onda, en 120 columnas
     if (p.picos) return p.picos;
@@ -191,7 +203,11 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
     a.append(crear('span', {}, crear('b', { textContent: sitio }), crear('span', { textContent: resto === '/' ? '' : resto })));
     return a;
   }
-  const ver = { audio: verAudio, imagen: verImagen, link: verLink };
+  function verTexto(p) {          // el principio; entero se lee en su ventana
+    return crear('button', { className: 'hoja-foro', title: `Leer ${p.nombre}`, onclick: () => abrir('texto-' + p.id) },
+      crear('span', { className: 'principio', textContent: p.cuerpo.trim().slice(0, 700) }), crear('span', { className: 'leer', textContent: 'Leer entero' }));
+  }
+  const ver = { audio: verAudio, imagen: verImagen, texto: verTexto, link: verLink };
   const modo = { perfil: 'lista', base: 'lista' };   // cómo se ven los posteos en los perfiles y en la base de datos
   function botonesDeModo(donde, alCambiar) {
     const caja = crear('div', { className: 'filtros' }, ...[['lista', 'Lista'], ['cuadricula', 'Cuadrícula']].map(([m, texto]) => {
@@ -205,6 +221,7 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
   function ficha(p) {             // un cuadrado de la cuadrícula
     const u = p.tipo === 'link' && new URL(p.url).hostname.replace(/^www\./, '');
     const dentro = p.tipo === 'imagen' ? crear('img', { src: p.url, alt: '' }) : p.tipo === 'audio' ? onda(p)
+      : p.tipo === 'texto' ? crear('span', { textContent: p.cuerpo.trim().slice(0, 200) })
       : crear('span', { innerHTML: grande('enlace') }, crear('span', { textContent: u }));
     return crear('button', { className: 'cuadro ' + p.tipo, title: `Ver ${p.nombre}`, onclick: () => abrir('posteo-' + p.id) },
       crear('span', { className: 'dibujo' }, dentro), crear('span', { textContent: p.nombre }));
@@ -215,7 +232,7 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
   window.claude?.use?.('downloads').then(d => { permiso = d; }, () => {});
   const archivoDe = async p => ENMEMORIA.get(p.url) || (await fetch(p.url)).blob();
   const sinSignos = t => t.replace(/[\\/:*?"<>|\u0000-\u001f]/g, '-');
-  const conSuNombre = p => p.original || p.nombre + (p.tipo === 'audio' ? '.wav' : '.png');
+  const conSuNombre = p => p.original || p.nombre + ({ audio: '.wav', imagen: '.png', texto: '.txt' })[p.tipo];
   // Entrega un archivo. «armar» lo prepara, y mientras tanto y si algo falla lo cuenta el mismo botón.
   async function entregar(b, filename, armar) {
     const texto = b.textContent, decir = t => { b.textContent = t; setTimeout(() => { b.textContent = texto; b.disabled = false; }, 3000); };
@@ -286,10 +303,13 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
   }
   function vigilar(pintar) { vistas.add(pintar); pintar(); return () => vistas.delete(pintar); }
   const guarda = guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usuario, ventanaDe, escuchar, reloj, bajarLista });   // guardados.js
+  const noticias = avisos({ crear, boton, parrafo, abrir, vigilar, avisar, usuario, cara, cuando });    // avisos.js
+  vistas.add(noticias.pintarBandeja);
 
   /* ---------- Las ventanas ---------- */
+  let borrador = '';            // lo que se estaba escribiendo, por si se cierra la ventana o se elige otra cosa
   const visores = {
-    ...guarda.visores,
+    ...guarda.visores, ...noticias.visores,
     // Todo audio suena acá. Minimizar la ventana lo deja sonando; cerrarla lo corta.
     oir(o, c) {
       const titulo = crear('b', { className: 'titulo' }), de = crear('div', { className: 'de' }), lleva = crear('span'), dura = crear('span'), aviso = crear('p', { className: 'aviso' });
@@ -310,7 +330,7 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
           lienzo = onda(p || { picos: Array(120).fill(0) });
           dibujo.replaceChildren(lienzo, barra);
           titulo.textContent = p ? p.nombre : 'Nada sonando';
-          de.replaceChildren(autor ? firma(autor) : crear('span', { textContent: p ? 'Sin publicar' : 'Toca un audio del Canal.' }));
+          de.replaceChildren(autor ? firma(autor) : crear('span', { textContent: p ? 'Sin publicar' : 'Toca un audio del Portal.' }));
         }
         const total = audio.duration || p?.duracion, va = p && audio.duration ? audio.currentTime / audio.duration : 0;
         lienzo.pintar(va);
@@ -346,10 +366,10 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
       return () => { pintarReproductor = () => {}; callar(); };
     },
 
-    canal(o, c) {
+    portal(o, c) {
       let filtro = '', pagina = 0;
       const posteos = lista('Todavía no hay nada de este tipo.');
-      const filtros = [['', 'Todo'], ['audio', 'Audios'], ['imagen', 'Imágenes'], ['link', 'Links']].map(([tipo, texto]) => {
+      const filtros = [['', 'Todo'], ['audio', 'Audios'], ['imagen', 'Imágenes'], ['texto', 'Textos'], ['link', 'Links']].map(([tipo, texto]) => {
         const b = crear('button', { textContent: texto, onclick: () => { filtro = tipo; ir(0); } });
         b.tipo = tipo;
         return b;
@@ -386,7 +406,18 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
     },
 
     publicar(o, c) {
-      let elegido = null, ultimo = 0;       // { tipo, nombre, url }
+      let elegido = null, ultimo = 0;       // { tipo, nombre, url }, y cuerpo si es un texto. Lo que se escribe acá tiene archivo recién al publicar.
+      const hoja = crear('textarea', { className: 'hoja', maxLength: LETRAS_TEXTO, placeholder: 'Escribe aquí...', value: borrador });
+      hoja.setAttribute('aria-label', 'Tu texto');
+      hoja.oninput = () => { borrador = elegido.cuerpo = hoja.value; listo(); };
+      const escribir = () => {
+        ultimo++;
+        soltar();
+        link.value = aviso.textContent = '';
+        elegido = { tipo: 'texto', escrito: true, cuerpo: hoja.value };
+        mostrar();
+        hoja.focus({ preventScroll: true });
+      };
       const archivo = crear('input', { type: 'file', className: 'oculto', accept: ACEPTA, tabIndex: -1 });
       archivo.setAttribute('aria-label', 'Archivo');
       const link = crear('input', { id: 'publicar-link', type: 'url', className: 'campo', placeholder: 'https://', autocomplete: 'off' });
@@ -396,10 +427,11 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
       const como = crear('select', { id: 'publicar-como', className: 'campo', onchange: () => usar(como.value) });
       const quedan = crear('span'), aviso = crear('p', { className: 'aviso' }), previa = crear('div', { className: 'previa' });
       aviso.setAttribute('role', 'status');
-      const soltar = () => { if (elegido?.url.startsWith('blob:')) { sacar(elegido.url); URL.revokeObjectURL(elegido.url); ENMEMORIA.delete(elegido.url); } elegido = null; };
+      const soltar = () => { if (elegido?.url?.startsWith('blob:')) { sacar(elegido.url); URL.revokeObjectURL(elegido.url); ENMEMORIA.delete(elegido.url); } elegido = null; };
       const mostrar = () => {
-        previa.replaceChildren(...(elegido ? [elegido.tipo === 'imagen' ? crear('img', { src: elegido.url, alt: elegido.nombre }) : ver[elegido.tipo](elegido)]
-          : [crear('p', { textContent: 'Un audio, una imagen o un link' })]));
+        previa.replaceChildren(...(elegido ? [elegido.tipo === 'imagen' ? crear('img', { src: elegido.url, alt: elegido.nombre })
+          : elegido.escrito ? hoja : elegido.tipo === 'texto' ? crear('div', { className: 'hoja', tabIndex: 0, textContent: elegido.cuerpo }) : ver[elegido.tipo](elegido)]
+          : [crear('p', { textContent: 'Un audio, una imagen, un texto o un link' })]));
         if (categoria.tipo !== elegido?.tipo) {
           categoria.tipo = elegido?.tipo;
           categoria.replaceChildren(new Option('Elegir...', ''), ...(CATEGORIAS[elegido?.tipo] || []).map(k => new Option(k, k)));
@@ -407,29 +439,39 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
         nombre.disabled = categoria.disabled = !elegido;
         listo();
       };
-      const listo = () => { publicar.disabled = !elegido || !categoria.value; };
+      const listo = () => { publicar.disabled = !elegido || !categoria.value || (elegido.tipo === 'texto' && !elegido.cuerpo.trim()); };
       categoria.onchange = listo;
       const tomar = async f => {
         if (!f) return;
-        const tipo = AUDIO.test(f.name) ? 'audio' : IMAGEN.test(f.name) ? 'imagen' : '', turno = ++ultimo;
-        const mal = await problema(f, tipo);
+        const tipo = AUDIO.test(f.name) ? 'audio' : IMAGEN.test(f.name) ? 'imagen' : TEXTO.test(f.name) ? 'texto' : '', turno = ++ultimo;
+        let mal = await problema(f, tipo);
+        const cuerpo = !mal && tipo === 'texto' ? await leerTexto(f) : undefined;
+        if (cuerpo === null) mal = 'Ese archivo no parece un texto.';
+        else if (cuerpo?.trim() === '') mal = 'Ese texto está vacío.';
+        else if (cuerpo?.length > LETRAS_TEXTO) mal = `Ese texto tiene más de ${LETRAS_TEXTO.toLocaleString('es')} letras.`;
         if (turno !== ultimo) return;     // mientras tanto se eligió otra cosa
         soltar();
         if (mal) { aviso.textContent = mal; mostrar(); return; }
         aviso.textContent = '';
         link.value = '';
-        elegido = { tipo, nombre: f.name, url: enMemoria(f) };
+        elegido = { tipo, nombre: f.name, url: enMemoria(f), cuerpo };
         mostrar();
       };
       const publicar = boton('Publicar', () => {
         if (publicar.disabled) return;
         // Sin título, en las listas se lo nombra por su archivo o su página.
-        const titulo = nombre.value.trim(), propio = elegido.tipo === 'link' ? elegido.nombre.replace(/^www\./, '') : elegido.nombre.replace(/\.[a-z0-9]{3,4}$/i, '');
+        const titulo = nombre.value.trim();
+        if (elegido.escrito) {  // lo escrito se convierte en un .txt, con el título o el primer renglón de nombre
+          const cuerpo = elegido.cuerpo.trimEnd();
+          elegido = { tipo: 'texto', cuerpo, url: enMemoria(archivoDeTexto(cuerpo)), nombre: sinSignos(titulo || cuerpo.trim().split('\n')[0].trim().slice(0, 60)) + '.txt' };
+          borrador = hoja.value = '';
+        }
+        const propio = elegido.tipo === 'link' ? elegido.nombre.replace(/^www\./, '') : elegido.nombre.replace(/\.[a-z0-9]{3,4}$/i, '');
         POSTEOS.push({ ...elegido, original: elegido.nombre, id: 'p' + Date.now(), de: actual, fecha: Date.now(), titulo, nombre: titulo || propio.slice(0, 60), categoria: categoria.value, texto: texto.value.trim() });
         elegido = null;         // la dirección del archivo ahora es del posteo
         link.value = texto.value = nombre.value = '';
         contarLetras(); mostrar(); avisar();
-        abrir('com-canal');
+        abrir('com-portal');
         document.querySelector('.v.frente .dentro')?.scrollTo(0, 0);
       });
       const contarLetras = () => { quedan.textContent = `${texto.value.length} / ${LETRAS_POSTEO}`; };
@@ -453,11 +495,13 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
       const renglonComo = crear('label', {}, 'Alias', como);
       c.classList.add('gris', 'foro');
       c.replaceChildren(previa,
-        crear('div', { className: 'elegir' }, boton('Elegir archivo', () => archivo.click()), archivo, crear('label', { htmlFor: link.id, textContent: 'o un link' }), link),
+        crear('div', { className: 'elegir' }, boton('Elegir archivo', () => archivo.click()), boton('Escribir un texto', escribir), archivo),
+        crear('div', { className: 'elegir' }, crear('label', { htmlFor: link.id, textContent: 'o un link' }), link),
         crear('label', {}, 'Título', nombre), crear('label', {}, 'Categoría', categoria), renglonComo,
-        crear('div', { className: 'linea-foro' }, crear('label', { htmlFor: texto.id, textContent: 'Texto corto, si hace falta' }), quedan), texto, aviso,
+        crear('div', { className: 'linea-foro' }, crear('label', { htmlFor: texto.id, textContent: 'Descripción, si hace falta' }), quedan), texto, aviso,
         crear('div', { className: 'fin' }, publicar));
-      contarLetras(); mostrar();
+      contarLetras();
+      borrador ? escribir() : mostrar();      // sigue donde se había quedado
       const dejar = vigilar(() => {
         como.replaceChildren(...misAlias().map(u => new Option(u.alias, u.id)));
         como.value = actual;
@@ -474,7 +518,7 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
         const l = USUARIOS.filter(u => simple(`${u.alias} ${u.sobre}`).includes(q)).sort((a, b) => a.alias.localeCompare(b.alias, 'es'));
         caja.replaceChildren(...l.map(u => crear('button', { onclick: () => abrir(ventanaDe(u)) }, cara(u, true),
           crear('span', {}, crear('b', { textContent: u.alias + (u.cuenta === yo().cuenta ? ' (tú)' : '') }), crear('span', { textContent: u.sobre })),
-          crear('span', { textContent: cuantos(deUsuario(u.id).length) }))));
+          crear('span', { textContent: (noticias.sigue(u.id) ? 'Sigues · ' : '') + cuantos(deUsuario(u.id).length) }))));
         if (!l.length) caja.append(crear('p', { className: 'nada', textContent: 'No hay nadie con ese alias.' }));
         total.textContent = l.length === 1 ? '1 usuario' : `${l.length} usuarios`;
       };
@@ -486,17 +530,24 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
 
     perfil(o, c) {
       const mio = !o.de, quien = () => mio ? yo() : usuario(o.de);   // sin «de» es Mi perfil: el alias que se está usando
-      const cabeza = crear('div', { className: 'cabeza' }), vinculos = crear('div', { className: 'vinculos' }), posteos = lista('Todavía no publicó nada.');
+      const cabeza = crear('div', { className: 'cabeza' }), vinculos = crear('div', { className: 'vinculos' }), sigues = crear('div', { className: 'vinculos' }), posteos = lista('Todavía no publicó nada.');
       const fichas = crear('div', { className: 'fichas' });
       const presentacion = crear('div', { className: 'presentacion' });     // sus links (links.js)
       let editando = false;
+      const botonSeguir = u => {
+        const si = noticias.sigue(u.id), b = boton(si ? 'Siguiendo' : 'Seguir', () => noticias.seguir(u));
+        b.title = si ? `Dejar de seguir a ${u.alias}` : `Avisarme cuando ${u.alias} publique`;
+        b.className = `boton ${si ? 'hundido' : 'alto'}`;
+        b.setAttribute('aria-pressed', si);
+        return b;
+      };
       const leer = () => {
         const u = quien();
         const datos = crear('div', {}, crear('b', { textContent: u.alias }), parrafo(u.sobre || 'Sin descripción.'),
           crear('p', { className: 'suave', textContent: `Desde ${u.desde} · ${cuantos(deUsuario(u.id).length)}` }));
         cabeza.replaceChildren(cara(u, true), datos);
         if (mio) cabeza.append(crear('div', { className: 'acciones' }, boton('Editar', () => editar(u)), boton('Cerrar sesión', salir)));
-        else if (u.cuenta !== yo().cuenta) cabeza.append(crear('div', { className: 'acciones' }, boton(guarda.guardado('usuario', u.id) ? 'Guardado' : 'Guardar', () => guarda.guardarUsuario(u))));
+        else if (u.cuenta !== yo().cuenta) cabeza.append(crear('div', { className: 'acciones' }, botonSeguir(u), boton(guarda.guardado('usuario', u.id) ? 'Guardado' : 'Guardar', () => guarda.guardarUsuario(u))));
         presentacion.hidden = !u.links?.length;
         presentacion.replaceChildren(...verLinks(u.links || []));
         const grupo = USUARIOS.filter(x => x.cuenta === u.cuenta && (mio || (x !== u && x.vinculado && u.vinculado)));
@@ -508,10 +559,14 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
           return b;
         }));
         if (mio && grupo.length < ALIAS_MAXIMOS) vinculos.append(boton('Nuevo alias', () => editar(null)));
+        const seguidos = mio ? USUARIOS.filter(x => noticias.sigue(x.id)) : [];
+        sigues.hidden = !seguidos.length;
+        sigues.replaceChildren(crear('span', { textContent: 'Sigues a:' }), ...seguidos.map(x =>
+          crear('button', { className: 'alto', title: `Ver el perfil de ${x.alias}`, onclick: () => abrir(ventanaDe(x)) }, cara(x), x.alias)));
       };
       const editar = u => {         // sin alias, crea uno nuevo
         editando = true;
-        vinculos.hidden = presentacion.hidden = true;
+        vinculos.hidden = sigues.hidden = presentacion.hidden = true;
         const links = editarLinks({ crear, boton }, u?.links || []);
         let elegida = u ? u.cara : CARAS.find(n => !misAlias().some(x => x.cara === n));
         const alias = crear('input', { id: 'perfil-alias', className: 'campo', value: u?.alias || '', maxLength: 20, autocomplete: 'off', spellcheck: false });
@@ -562,7 +617,7 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
         fichas.replaceChildren(...(cuadros ? l.map(ficha) : []));
       };
       const barraModos = crear('div', { className: 'herramientas' }, modos);
-      c.replaceChildren(cabeza, presentacion, vinculos, barraModos, posteos, fichas);
+      c.replaceChildren(cabeza, presentacion, vinculos, sigues, barraModos, posteos, fichas);
       return vigilar(() => {
         if (!editando) leer();
         mostrarPosteos();
@@ -585,7 +640,7 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
       const valor = (p, k) => k === 'alias' ? usuario(p.de).alias : p[k];
       const pintar = () => {
         const q = simple(buscar.value.trim());
-        const hallados = POSTEOS.filter(p => simple(`${p.nombre} ${p.categoria} ${usuario(p.de).alias} ${p.texto}`).includes(q));
+        const hallados = POSTEOS.filter(p => simple(`${p.nombre} ${p.categoria} ${usuario(p.de).alias} ${p.texto} ${p.cuerpo || ''}`).includes(q));
         const rama = (texto, t, k, clase) => {
           const n = hallados.filter(p => (!t || p.tipo === t) && (!k || p.categoria === k)).length, activa = t === tipo && k === categoria;
           const b = crear('button', { className: `${clase} ${activa ? 'activa' : ''} ${n ? '' : 'vacia'}`, onclick: () => { tipo = t; categoria = k; pintar(); } },
@@ -609,7 +664,7 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
         fichas.hidden = !cuadros;
         fichas.replaceChildren(...(cuadros ? l.map(ficha) : []));
         cuerpo.replaceChildren(...(cuadros ? [] : l).map(p => crear('tr', { onclick: () => abrir('posteo-' + p.id) },
-          crear('td', {}, crear('button', { className: 'ficha', innerHTML: chico({ audio: 'cancion', imagen: 'foto', link: 'enlace' }[p.tipo]) }, p.nombre)),
+          crear('td', {}, crear('button', { className: 'ficha', innerHTML: chico(ICONO_DE[p.tipo]) }, p.nombre)),
           crear('td', { textContent: p.categoria }), crear('td', { textContent: usuario(p.de).alias }),
           crear('td', { textContent: new Date(p.fecha).toLocaleDateString('es', { day: '2-digit', month: '2-digit', year: '2-digit' }) }))));
         total.textContent = l.length ? cuantos(l.length) : 'Nada por aquí todavía.';
@@ -628,6 +683,12 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
       return vigilar(() => uno.poner(POSTEOS.filter(p => p.id === o.posteo)));
     },
 
+    lectura(o, c) {
+      const p = POSTEOS.find(p => p.id === o.posteo), b = boton('Descargar', () => bajar(p, b));
+      c.classList.add('gris', 'foro');
+      c.replaceChildren(crear('div', { className: 'hoja campo', tabIndex: 0, textContent: p.cuerpo }), crear('div', { className: 'fin' }, b));
+    },
+
     imagen(o, c) {
       c.classList.add('negro', 'grande-foro');
       const p = POSTEOS.find(p => p.url === o.url), b = boton('Descargar', () => bajar(p, b));
@@ -644,12 +705,19 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
     }
     if (id.startsWith('posteo-')) {
       const p = POSTEOS.find(p => p.id === id.slice(7));
-      return p && { id, tipo: 'posteo', posteo: p.id, nombre: p.nombre, icono: { audio: 'cancion', imagen: 'foto', link: 'enlace' }[p.tipo], medida: [380, p.tipo === 'imagen' ? 380 : 260], oculta: true };
+      return p && { id, tipo: 'posteo', posteo: p.id, nombre: p.nombre, icono: ICONO_DE[p.tipo], medida: [380, { imagen: 380, texto: 340 }[p.tipo] || 260], oculta: true };
+    }
+    if (id.startsWith('texto-')) {
+      const p = POSTEOS.find(p => p.id === id.slice(6));
+      return p && { id, tipo: 'lectura', posteo: p.id, nombre: p.nombre, icono: 'texto', medida: [460, 430], oculta: true };
     }
     if (id.startsWith('imagen-')) {
       const p = POSTEOS.find(p => p.id === id.slice(7));
       return p && { id, tipo: 'imagen', url: p.url, nombre: p.nombre, icono: 'foto', medida: [560, 460], oculta: true };
     }
   }
-  return { visores, obra: id => obra(id) || guarda.obra(id), callar, miCara: () => yo().cara };
+  // Al entrar en Comunidad se abre siempre el Portal.
+  const entrar = () => { noticias.entrar(); abrir('com-portal'); };
+  const irse = () => { noticias.irse(); callar(); };
+  return { visores, obra: id => obra(id) || guarda.obra(id) || noticias.obra(id), entrar, irse, miCara: () => yo().cara };
 }

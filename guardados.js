@@ -7,12 +7,12 @@
 // «en» es la carpeta donde está, o '' si está suelto en Guardados.
 
 function guardados({ crear, boton, parrafo, abrir, cerrar, vigilar, avisar, usuario, ventanaDe, escuchar, reloj, bajarLista }) {
-  const LETRAS = 40, DIBUJO = { audio: 'cancion', imagen: 'foto', link: 'enlace' };
+  const LETRAS = 40;
   const posteo = id => POSTEOS.find(p => p.id === id);
   const uno = id => GUARDADOS.find(g => g.id === id);
   const vivo = g => g.tipo === 'posteo' ? !!posteo(g.ref) : g.tipo === 'usuario' ? !!usuario(g.ref) : true;   // lo borrado no se muestra
   const nombreDe = g => g.tipo === 'posteo' ? posteo(g.ref).nombre : g.tipo === 'usuario' ? usuario(g.ref).alias : g.nombre;
-  const iconoDe = g => g.tipo === 'posteo' ? DIBUJO[posteo(g.ref).tipo] : g.tipo === 'usuario' ? usuario(g.ref).cara : g.tipo === 'lista' ? 'discos' : 'carpeta';
+  const iconoDe = g => g.tipo === 'posteo' ? ICONO_DE[posteo(g.ref).tipo] : g.tipo === 'usuario' ? usuario(g.ref).cara : g.tipo === 'lista' ? 'discos' : 'carpeta';
   const ORDEN = { carpeta: 0, lista: 1, usuario: 2, posteo: 3 };
   const adentro = en => GUARDADOS.filter(g => g.en === en && vivo(g)).sort((a, b) => ORDEN[a.tipo] - ORDEN[b.tipo] || !a.fija - !b.fija || (a.fija ? 0 : nombreDe(a).localeCompare(nombreDe(b), 'es')));
   const audiosDe = g => g.posteos.map(posteo).filter(Boolean);
