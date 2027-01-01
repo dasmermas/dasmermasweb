@@ -3,7 +3,7 @@
 Supabase guarda las cuentas y la base, Cloudflare R2 los archivos y Brevo manda los mails.
 Todo este repositorio es público: **ninguna clave secreta va acá ni en un chat**. Se cargan en el panel de Supabase.
 
-Estado: los pasos 1 a 4 están hechos y probados con cuentas de prueba: proyecto `comunidad` de Supabase, en São Paulo, y bucket `dasmermas` de R2. Faltan los pasos 5 a 8.
+Estado: los pasos 1 a 7 están hechos: proyecto `comunidad` de Supabase, en São Paulo, bucket `dasmermas` de R2 y mails por Brevo. Falta probar el registro con un mail de verdad y el paso 8.
 
 ## Instalar
 
