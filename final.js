@@ -54,5 +54,5 @@ function festejar(ventana, alTerminar) {
     }
     requestAnimationFrame(cuadro);
   })();
-  setTimeout(() => { alTerminar(); capa.remove(); }, FIN);
+  setTimeout(() => { try { alTerminar(); } finally { capa.remove(); } }, FIN);   // la imagen se va siempre
 }

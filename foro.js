@@ -4,6 +4,8 @@
 // Los usuarios y posteos inventados están en comunidad.js. Cuando exista el servicio de cuentas,
 // cambian de dónde salen USUARIOS y POSTEOS y qué hace publicar(); las ventanas quedan igual.
 
+const POR_PAGINA = 10;          // posteos por página en Canal
+const EN_COLA = 25;             // audios que se ponen en cola de una vez
 const LETRAS_POSTEO = 140;      // letras como máximo por posteo
 const PESO_MAXIMO = 50;         // megas por archivo
 const ALIAS_MAXIMOS = 5;        // por mail
@@ -32,7 +34,7 @@ async function problema(f, tipo) {
   return '';
 }
 
-function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
+function foro({ salir, crear, boton, botonChico, signo, parrafo, contar, abrir, repintar }) {
   const usuario = id => USUARIOS.find(u => u.id === id);
   let actual = 'yo';            // el alias que está usando la persona que entró
   const yo = () => usuario(actual), misAlias = () => USUARIOS.filter(u => u.cuenta === yo().cuenta);
@@ -68,7 +70,8 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
   async function picos(p) {     // la forma de la onda, en 120 columnas
     if (p.picos) return p.picos;
     const datos = await ENMEMORIA.get(p.url).arrayBuffer();
-    const onda = (await new OfflineAudioContext(1, 1, 22050).decodeAudioData(datos)).getChannelData(0);
+    const sonidos = await new OfflineAudioContext(1, 1, 22050).decodeAudioData(datos), onda = sonidos.getChannelData(0);
+    p.duracion = sonidos.duration;
     const paso = onda.length / 120, l = [];
     for (let i = 0; i < 120; i++) {
       let m = 0;
@@ -79,40 +82,117 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
     const tope = Math.max(...l, .01);
     return p.picos = l.map(v => v / tope);
   }
-  function verAudio(p) {
-    const a = crear('audio', { src: p.url, preload: 'metadata', muted: sonido.apagado });
+  /* Todo suena por un solo reproductor, que vive fuera de las ventanas: cerrarlas o cambiar de una a otra no lo corta.
+     Las tarjetas de audio son mandos de ese reproductor. Nada se descarga hasta que alguien toca. */
+  const audio = crear('audio', { preload: 'none' });
+  let cola = [], puesto = -1;   // los posteos por escuchar y cuál suena
+  const suena = () => cola[puesto];
+  const PLAY = 'M2 0h1v1h1v1h1v1h1v1h1v1H6v1H5v1H4v1H3v1H2z', PAUSA = 'M1 0h2v9H1zM6 0h2v9H6z';
+  const titulo = crear('button', { className: 'titulo', onclick: () => { if (POSTEOS.includes(suena())) abrir('posteo-' + suena().id); } });
+  const reloj2 = crear('span', { className: 'tiempo' }), lugar = crear('span', { className: 'lugar' });
+  const anterior = botonChico('Anterior', signo('M0 0h2v9H0zM7 0h1v9H7V8H6V7H5V6H4V5H3V4h1V3h1V2h1V1h1z'), () => poner(puesto - 1));
+  const pausa = botonChico('Pausa', signo(PAUSA), () => alternar());
+  const siguiente = botonChico('Siguiente', signo('M7 0h2v9H7zM1 0h1v1h1v1h1v1h1v1h1v1H5v1H4v1H3v1H2v1H1z'), () => poner(puesto + 1));
+  const caja = crear('section', { id: 'cola', className: 'alto', hidden: true }, anterior, pausa, siguiente, titulo, reloj2, lugar,
+    botonChico('Cerrar el reproductor', signo('M0 0h2v1h1v1h1v1h1V2h1V1h1V0h1v1H7v1H6v1H5v2h1v1h1v1h1v1H6V7H5V6H4V5v1H3v1H2v1H0V7h1V6h1V5h1V3H2V2H1V1H0z'), () => callar()), audio);
+  caja.setAttribute('aria-label', 'Reproductor');
+  document.body.append(caja);
+
+  function poner(i) {
+    if (!cola[i]) return;
+    puesto = i;
+    audio.muted = sonido.apagado;
+    audio.src = suena().url;
+    audio.play().catch(() => {});   // si el formato falla, lo dice onerror
+    refrescar();
+  }
+  function escuchar(l, desde = 0) { cola = [...l]; poner(desde); }
+  function encolar(p) {
+    if (!suena()) return escuchar([p]);
+    cola.push(p);
+    refrescar();
+  }
+  function alternar() { audio.paused ? audio.play().catch(() => {}) : audio.pause(); }
+  function callar() {
+    cola = []; puesto = -1;
+    audio.pause();
+    audio.removeAttribute('src');
+    refrescar();
+  }
+  function sacar(url) {           // un posteo que se borró o un archivo que se descartó
+    const i = cola.findIndex(p => p.url === url);
+    if (i < 0) return;
+    const sonaba = i === puesto;
+    cola = cola.filter(p => p.url !== url);
+    if (i < puesto) puesto--;
+    if (!sonaba) return refrescar();
+    cola[puesto] ? poner(puesto) : callar();
+  }
+  function refrescar() {
+    const p = suena();
+    caja.hidden = !p;
+    document.body.classList.toggle('con-cola', !!p);
+    document.querySelectorAll('.audio-foro').forEach(t => t.pintar());
+    if (!p) return;
+    const de = usuario(p.de);
+    titulo.textContent = de ? `${p.nombre} - ${de.alias}` : p.nombre;
+    titulo.title = titulo.textContent;
+    reloj2.textContent = `${reloj(audio.currentTime)} / ${reloj(audio.duration || p.duracion)}`;
+    lugar.textContent = `${puesto + 1} de ${cola.length}`;
+    pausa.innerHTML = signo(audio.paused ? PLAY : PAUSA);
+    pausa.title = audio.paused ? 'Tocar' : 'Pausa';
+    pausa.setAttribute('aria-label', pausa.title);
+    anterior.disabled = puesto < 1;
+    siguiente.disabled = puesto >= cola.length - 1;
+  }
+  ['play', 'pause', 'timeupdate', 'loadedmetadata'].forEach(ev => audio.addEventListener(ev, refrescar));
+  audio.onended = () => cola[puesto + 1] ? poner(puesto + 1) : refrescar();
+  audio.onerror = () => {
+    if (!suena()) return;
+    suena().falla = true;
+    refrescar();
+    if (cola[puesto + 1]) poner(puesto + 1);
+  };
+
+  function onda(p) {              // un lienzo con la forma del audio; lo que ya sonó, en lima
     const lienzo = crear('canvas', { width: 480, height: 80 }), x = lienzo.getContext('2d');
-    const barra = crear('input', { type: 'range', min: 0, max: 1000, value: 0 });
-    barra.setAttribute('aria-label', 'Posición en ' + p.nombre);
-    const tiempo = crear('span', { textContent: '0:00' });
-    const tocar = boton('Tocar', () => a.paused ? a.play().catch(falla) : a.pause());
-    const caja = crear('div', { className: 'audio-foro' }, crear('b', { textContent: p.nombre }),
-      crear('div', { className: 'onda' }, lienzo, barra), crear('div', { className: 'mandos' }, tocar, tiempo), a);
-    let l = null;
-    const pintar = () => {
-      const va = a.duration ? a.currentTime / a.duration : 0;
+    lienzo.pintar = va => {
       x.clearRect(0, 0, 480, 80);
       for (let i = 0; i < 120; i++) {
-        const h = Math.max(2, Math.round((l ? l[i] : 0) * 36) * 2);
+        const h = Math.max(2, Math.round((p.picos ? p.picos[i] : 0) * 36) * 2);
         x.fillStyle = i / 120 < va ? '#c3ff00' : '#808080';
         x.fillRect(i * 4, 40 - h / 2, 3, h);
       }
-      tiempo.textContent = `${reloj(a.currentTime)} / ${reloj(a.duration)}`;
-      if (document.activeElement !== barra || !a.paused) barra.value = va * 1000;
     };
-    function falla() {
-      if (caja.querySelector('.aviso')) return;
-      tocar.disabled = true;
-      caja.append(crear('p', { className: 'aviso', textContent: 'Tu navegador no puede tocar este formato.' }));
-    }
-    a.onplay = () => { document.querySelectorAll('audio').forEach(o => { if (o !== a) o.pause(); }); tocar.textContent = 'Pausa'; };
-    a.onpause = () => { tocar.textContent = 'Tocar'; };
-    a.ontimeupdate = a.onloadedmetadata = a.onended = pintar;
-    a.onerror = falla;
-    barra.oninput = () => { if (a.duration) { a.currentTime = barra.value / 1000 * a.duration; pintar(); } };
-    pintar();
-    picos(p).then(r => { l = r; pintar(); }).catch(() => {});
-    return caja;
+    lienzo.pintar(0);
+    picos(p).then(() => lienzo.pintar(0), () => {});
+    return lienzo;
+  }
+  function verAudio(p) {
+    const lienzo = onda(p), barra = crear('input', { type: 'range', min: 0, max: 1000, value: 0 });
+    barra.setAttribute('aria-label', 'Posición en ' + p.nombre);
+    const este = () => suena()?.url === p.url, tiempo = crear('span', { textContent: '0:00' });
+    const tocar = boton('Tocar', () => este() ? alternar() : escuchar([p]));
+    const mas = boton('A la cola', () => encolar(p));
+    const aviso = crear('p', { className: 'aviso' });
+    const t = crear('div', { className: 'audio-foro' }, crear('b', { textContent: p.nombre }),
+      crear('div', { className: 'onda' }, lienzo, barra), crear('div', { className: 'mandos-foro' }, tocar, ...(p.id ? [mas] : []), tiempo), aviso);
+    t.pintar = () => {
+      const va = este() && audio.duration ? audio.currentTime / audio.duration : 0;
+      lienzo.pintar(va);
+      barra.value = va * 1000;
+      barra.disabled = !este();
+      tocar.textContent = este() && !audio.paused ? 'Pausa' : 'Tocar';
+      tocar.disabled = !!p.falla;
+      mas.disabled = !!p.falla || cola.some(q => q.url === p.url);
+      mas.textContent = mas.disabled && !p.falla ? 'En la cola' : 'A la cola';
+      aviso.textContent = p.falla ? 'Tu navegador no puede tocar este formato.' : '';
+      tiempo.textContent = `${reloj(este() ? audio.currentTime : 0)} / ${reloj(este() && audio.duration || p.duracion)}`;
+    };
+    barra.oninput = () => { if (este() && audio.duration) { audio.currentTime = barra.value / 1000 * audio.duration; refrescar(); } };
+    t.pintar();
+    picos(p).then(() => t.pintar(), () => {});
+    return t;
   }
   function verImagen(p) {
     const img = crear('img', { src: p.url, alt: p.nombre });
@@ -130,12 +210,21 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
     return a;
   }
   const ver = { audio: verAudio, imagen: verImagen, link: verLink };
+  let modo = 'lista';             // cómo se ven los posteos en los perfiles
+  function ficha(p) {             // un cuadrado de la cuadrícula
+    const u = p.tipo === 'link' && new URL(p.url).hostname.replace(/^www\./, '');
+    const dentro = p.tipo === 'imagen' ? crear('img', { src: p.url, alt: '' }) : p.tipo === 'audio' ? onda(p)
+      : crear('span', { innerHTML: grande('enlace') }, crear('span', { textContent: u }));
+    return crear('button', { className: 'cuadro ' + p.tipo, title: `Ver ${p.nombre}`, onclick: () => abrir('posteo-' + p.id) },
+      crear('span', { className: 'dibujo' }, dentro), crear('span', { textContent: p.nombre }));
+  }
 
   function tarjeta(p) {
     const u = usuario(p.de);
     const pie = crear('div', { className: 'firma' }, firma(u), crear('time', { textContent: `${cuando(p.fecha)} · ${p.categoria}` }));
     if (usuario(p.de).cuenta === yo().cuenta) pie.append(crear('button', { className: 'borrar', textContent: 'Borrar', onclick: () => {
       POSTEOS.splice(POSTEOS.indexOf(p), 1);
+      sacar(p.url);
       avisar();
     } }));
     const c = crear('article', { className: 'posteo' }, pie, ver[p.tipo](p));
@@ -163,10 +252,10 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
   /* ---------- Las ventanas ---------- */
   const visores = {
     canal(o, c) {
-      let filtro = '';
+      let filtro = '', pagina = 0;
       const posteos = lista('Todavía no hay nada de este tipo.');
       const filtros = [['', 'Todo'], ['audio', 'Audios'], ['imagen', 'Imágenes'], ['link', 'Links']].map(([tipo, texto]) => {
-        const b = crear('button', { textContent: texto, onclick: () => { filtro = tipo; pintar(); } });
+        const b = crear('button', { textContent: texto, onclick: () => { filtro = tipo; ir(0); } });
         b.tipo = tipo;
         return b;
       });
@@ -176,12 +265,28 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
           b.setAttribute('aria-pressed', b.tipo === filtro);
         });
         const l = POSTEOS.filter(p => !filtro || p.tipo === filtro).sort((a, b) => b.fecha - a.fecha);
-        posteos.poner(l);
+        const paginas = Math.max(1, Math.ceil(l.length / POR_PAGINA));
+        pagina = Math.min(pagina, paginas - 1);
+        posteos.poner(l.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA));
+        pie.hidden = paginas < 2;
+        nuevos.disabled = !pagina;
+        viejos.disabled = pagina === paginas - 1;
+        cual.textContent = `Página ${pagina + 1} de ${paginas}`;
         contar(c, l.length);
+      };
+      const ir = n => { pagina = n; pintar(); c.scrollTo(0, 0); };
+      const nuevos = boton('Más nuevos', () => ir(pagina - 1)), viejos = boton('Más viejos', () => ir(pagina + 1)), cual = crear('span');
+      const pie = crear('div', { className: 'paginas' }, nuevos, cual, viejos);
+      const audios = () => POSTEOS.filter(p => p.tipo === 'audio' && !p.falla);
+      const ultimos = () => escuchar(audios().sort((a, b) => b.fecha - a.fecha).slice(0, EN_COLA));
+      const alAzar = () => {
+        const l = audios();
+        for (let i = l.length - 1; i > 0; i--) { const k = Math.floor(Math.random() * (i + 1)); [l[i], l[k]] = [l[k], l[i]]; }
+        escuchar(l.slice(0, EN_COLA));
       };
       c.classList.add('foro');
       c.replaceChildren(crear('div', { className: 'herramientas' }, crear('div', { className: 'filtros' }, ...filtros),
-        boton('Publicar', () => abrir('com-publicar'))), posteos);
+        boton('Publicar', () => abrir('com-publicar')), crear('div', { className: 'oir' }, crear('span', { textContent: 'Escuchar:' }), boton('Últimos', ultimos), boton('Al azar', alAzar))), posteos, pie);
       return vigilar(pintar);
     },
 
@@ -196,7 +301,7 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
       const como = crear('select', { id: 'publicar-como', className: 'campo', onchange: () => usar(como.value) });
       const quedan = crear('span'), aviso = crear('p', { className: 'aviso' }), previa = crear('div', { className: 'previa' });
       aviso.setAttribute('role', 'status');
-      const soltar = () => { if (elegido?.url.startsWith('blob:')) { URL.revokeObjectURL(elegido.url); ENMEMORIA.delete(elegido.url); } elegido = null; };
+      const soltar = () => { if (elegido?.url.startsWith('blob:')) { sacar(elegido.url); URL.revokeObjectURL(elegido.url); ENMEMORIA.delete(elegido.url); } elegido = null; };
       const mostrar = () => {
         previa.replaceChildren(...(elegido ? [elegido.tipo === 'imagen' ? crear('img', { src: elegido.url, alt: elegido.nombre }) : ver[elegido.tipo](elegido)]
           : [crear('p', { textContent: 'Un audio, una imagen o un link' })]));
@@ -255,7 +360,7 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
       c.replaceChildren(previa,
         crear('div', { className: 'elegir' }, boton('Elegir archivo', () => archivo.click()), archivo, crear('label', { htmlFor: link.id, textContent: 'o un link' }), link),
         crear('label', {}, 'Nombre', nombre), crear('label', {}, 'Categoría', categoria), renglonComo,
-        crear('div', { className: 'renglon' }, crear('label', { htmlFor: texto.id, textContent: 'Texto corto, si hace falta' }), quedan), texto, aviso,
+        crear('div', { className: 'linea-foro' }, crear('label', { htmlFor: texto.id, textContent: 'Texto corto, si hace falta' }), quedan), texto, aviso,
         crear('div', { className: 'fin' }, publicar));
       contarLetras(); mostrar();
       const dejar = vigilar(() => {
@@ -287,6 +392,7 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
     perfil(o, c) {
       const mio = !o.de, quien = () => mio ? yo() : usuario(o.de);   // sin «de» es Mi perfil: el alias que se está usando
       const cabeza = crear('div', { className: 'cabeza' }), vinculos = crear('div', { className: 'vinculos' }), posteos = lista('Todavía no publicó nada.');
+      const fichas = crear('div', { className: 'fichas' });
       const presentacion = crear('div', { className: 'presentacion' });     // sus links (links.js)
       let editando = false;
       const leer = () => {
@@ -349,10 +455,25 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
         alias.focus({ preventScroll: true });
       };
       c.classList.add('foro');
-      c.replaceChildren(cabeza, presentacion, vinculos, posteos);
+      const modos = [['lista', 'Lista'], ['cuadricula', 'Cuadrícula']].map(([m, texto]) => {
+        const b = crear('button', { textContent: texto, onclick: () => { modo = m; mostrarPosteos(); } });
+        b.modo = m;
+        return b;
+      });
+      const mostrarPosteos = () => {
+        const l = deUsuario(quien().id).sort((a, b) => b.fecha - a.fecha), cuadros = modo === 'cuadricula';
+        modos.forEach(b => { b.className = b.modo === modo ? 'hundido' : 'alto'; b.setAttribute('aria-pressed', b.modo === modo); });
+        barraModos.hidden = !l.length;
+        posteos.hidden = cuadros && !!l.length;
+        fichas.hidden = !cuadros;
+        if (!posteos.hidden) posteos.poner(l);
+        fichas.replaceChildren(...(cuadros ? l.map(ficha) : []));
+      };
+      const barraModos = crear('div', { className: 'herramientas' }, crear('div', { className: 'filtros' }, ...modos));
+      c.replaceChildren(cabeza, presentacion, vinculos, barraModos, posteos, fichas);
       return vigilar(() => {
         if (!editando) leer();
-        posteos.poner(deUsuario(quien().id).sort((a, b) => b.fecha - a.fecha));
+        mostrarPosteos();
       });
     },
 
@@ -361,7 +482,7 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
       let tipo = '', categoria = '', orden = 'fecha', sube = false;
       const buscar = crear('input', { type: 'search', className: 'campo', placeholder: 'Buscar por nombre, alias o texto', autocomplete: 'off' });
       buscar.setAttribute('aria-label', 'Buscar en la base de datos');
-      const arbol = crear('nav', { className: 'arbol campo' }), cuerpo = crear('tbody'), total = parrafo('');
+      const arbol = crear('nav', { className: 'categorias campo' }), cuerpo = crear('tbody'), total = parrafo('');
       arbol.setAttribute('aria-label', 'Categorías');
       const COLUMNAS = [['nombre', 'Nombre'], ['categoria', 'Categoría'], ['alias', 'Alias'], ['fecha', 'Fecha']];
       const cabezas = COLUMNAS.map(([k, t]) => {
@@ -429,5 +550,5 @@ function foro({ salir, crear, boton, parrafo, contar, abrir, repintar }) {
       return p && { id, tipo: 'imagen', url: p.url, nombre: p.nombre, icono: 'foto', medida: [560, 460], oculta: true };
     }
   }
-  return { visores, obra, miCara: () => yo().cara };
+  return { visores, obra, callar, miCara: () => yo().cara };
 }

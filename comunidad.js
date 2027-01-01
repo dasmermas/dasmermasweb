@@ -51,6 +51,11 @@ const POSTEOS = [
   { id: 'p6', de: 'u4', tipo: 'link', fecha: haceHoras(130), nombre: 'Freesound', categoria: 'Archivo y biblioteca', url: 'https://freesound.org/', texto: 'Sonidos subidos por la gente. Miren la licencia de cada uno.' }
 ];
 
+// Unos cuantos más, para que haya qué escuchar en cola y más de una página.
+[['u2', 'audio', 'campanas', 'Campanas de lata', 'Sample', 150], ['u3', 'imagen', 23, 'Mosaico', 'Textura', 170], ['u1', 'audio', 'viento', 'Viento en la ventana', 'Grabación de campo', 200],
+  ['u2', 'audio', 'arpegio', 'Arpegio de juguete', 'Loop', 260], ['u3', 'imagen', 31, 'Ruido blanco', 'Collage', 300], ['u1', 'imagen', 44, 'Placa', 'Foto', 340]
+].forEach(([de, tipo, cual, nombre, categoria, h], i) => POSTEOS.push({ id: 'p' + (7 + i), de, tipo, fecha: haceHoras(h), nombre, categoria, url: tipo === 'audio' ? audioDeMuestra(cual) : imagenDeMuestra(cual), texto: '' }));
+
 // Los archivos de ejemplo se fabrican en el momento, para no cargar material de nadie.
 function audioDeMuestra(cual) {
   const F = 11025, n = F * (cual === 'golpes' ? 4.8 : 6), b = new DataView(new ArrayBuffer(44 + n * 2));
@@ -58,10 +63,14 @@ function audioDeMuestra(cual) {
   letras(0, 'RIFF'); b.setUint32(4, 36 + n * 2, true); letras(8, 'WAVEfmt '); b.setUint32(16, 16, true);
   b.setUint16(20, 1, true); b.setUint16(22, 1, true); b.setUint32(24, F, true); b.setUint32(28, F * 2, true);
   b.setUint16(32, 2, true); b.setUint16(34, 16, true); letras(36, 'data'); b.setUint32(40, n * 2, true);
+  let aire = 0;
   for (let i = 0; i < n; i++) {
     const t = i / F, v = f => Math.sin(2 * Math.PI * f * t);
     let s;
     if (cual === 'zumbido') s = (v(73.4) + v(110.4) * .6 + v(147.6) * .4 + v(293) * .2 * v(.5)) * .3 * (.6 + .4 * v(.33)) * Math.min(1, t, 6 - t);
+    else if (cual === 'campanas') { const d = t % 1.5, f = [523, 392, 659, 440][Math.floor(t / 1.5)]; s = (v(f) + v(f * 2.76) * .5 + v(f * 5.4) * .25) * .35 * Math.exp(-d * 3); }
+    else if (cual === 'viento') { aire += (Math.random() * 2 - 1 - aire) * (.03 + .025 * v(.21)); s = aire * 2.4 * Math.min(1, t, 6 - t); }
+    else if (cual === 'arpegio') { const d = t % .2, f = 220 * 2 ** ([0, 3, 7, 10, 12, 10, 7, 3][Math.floor(t / .2) % 8] / 12); s = Math.sign(v(f)) * .2 * Math.exp(-d * 9); }
     else {
       const paso = Math.floor(t / .3) % 8, d = t % .3;   // corcheas a 100 bpm
       s = (Math.random() - .5) * .25 * Math.exp(-d * 60);

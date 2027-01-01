@@ -50,7 +50,7 @@ function editarLinks({ crear, boton }, previos) {
   const buscar = crear('input', { id: 'perfil-icono', type: 'search', className: 'campo', placeholder: 'Buscar: música, cámara, carpeta…', autocomplete: 'off' });
   buscar.setAttribute('aria-label', 'Buscar un icono');
   const titulo = crear('b'), muestra = crear('div'), grilla = crear('div', { className: 'grilla-pack' }), nada = crear('p', { className: 'nada', textContent: 'No hay iconos con ese nombre.' });
-  const selector = crear('div', { className: 'selector-pack' }, crear('div', { className: 'renglon' }, muestra, titulo, boton('Listo', () => elegir(null))), buscar, grilla);
+  const selector = crear('div', { className: 'selector-pack' }, crear('div', { className: 'linea-foro' }, muestra, titulo, boton('Listo', () => elegir(null))), buscar, grilla);
   const filtrar = () => {
     const q = buscar.value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
     const claves = [q.replace(/\s+/g, '_'), ...(q.length > 2 ? Object.keys(EN_ESPANOL).filter(k => k.startsWith(q)).flatMap(k => EN_ESPANOL[k].split(' ')) : [])];

@@ -2,6 +2,19 @@
 // A partir de la configuración de «dvd-Das Mermas.html»: misma velocidad, mismos colores.
 const sonido = { apagado: false, contexto: null };
 try { sonido.apagado = localStorage.getItem('silencio') === '1'; } catch {}
+// Lo que se cambia en la ventana DM. Cada visitante conserva lo suyo en su navegador.
+const DM = {
+  pitch: 0,        // semitonos: 0 es el sonido original, hasta dos octavas para cada lado
+  velocidad: 0,    // 0 es la normal; al mínimo queda quieto y al máximo va 8 veces más rápido
+  azar: 0,         // 1: un pitch distinto en cada golpe
+  alGolpear() {}   // la ventana lo usa para mover la perilla
+};
+const TOPES = { pitch: 24, velocidad: 12, azar: 1 };
+function ajustar(cual, n) {
+  DM[cual] = Math.max(-TOPES[cual], Math.min(TOPES[cual], Math.round(n) || 0));
+  try { localStorage.setItem(`dm-${cual}`, DM[cual]); } catch {}
+}
+for (const cual in TOPES) try { ajustar(cual, localStorage.getItem(`dm-${cual}`)); } catch {}
 function silenciar(si) {
   sonido.apagado = si;
   if (sonido.volumen) sonido.volumen.gain.value = si ? 0 : .2;
@@ -21,9 +34,17 @@ for (const gesto of ['pointerup', 'keydown']) addEventListener(gesto, async () =
 });
 function golpear() {
   // Ni silenciado, ni mientras el escritorio está tapado por el inicio o por el final del Buscaminas.
+  if ([...document.querySelectorAll('audio,video')].some(m => !m.paused)) return;   // no interrumpe la música
   if (sonido.apagado || !sonido.golpe || document.querySelector('#arranque:not([hidden]),#final')) return;
+  const pitch = DM.azar ? Math.round((Math.random() * 2 - 1) * TOPES.pitch) : DM.pitch;
+  sonarGolpe(pitch);
+  DM.alGolpear(pitch);
+}
+function sonarGolpe(pitch) {
+  if (sonido.apagado || !sonido.golpe) return;
   const s = sonido.contexto.createBufferSource();
   s.buffer = sonido.golpe;
+  s.playbackRate.value = 2 ** (pitch / 12);
   s.connect(sonido.volumen);
   s.start();
 }
@@ -62,7 +83,8 @@ function rebotar(lienzo, altoBarra) {
     antes = ahora;
     const ix = iman.x - x - ancho / 2, iy = iman.y - y - alto / 2, lejos = Math.hypot(ix, iy);
     let ganas = Math.max(0, Math.min(1, 2 - (performance.now() - iman.cuando) / 1500));
-    if (ganas && document.elementFromPoint(iman.x, iman.y)?.closest('.v')) ganas = 0;   // sobre una ventana no atrae
+    // Con el menú Inicio abierto no atrae, y tampoco sobre una ventana o la barra.
+    if (ganas && (!document.querySelector('#menu').hidden || document.elementFromPoint(iman.x, iman.y)?.closest('.v,#barra'))) ganas = 0;
     if (ganas && lejos > 20 && lejos < ALCANCE) {
       const tiron = FUERZA * ganas * (1 - lejos / ALCANCE) * s;
       dx += ix / lejos * tiron;
@@ -76,8 +98,9 @@ function rebotar(lienzo, altoBarra) {
     if (!ganas && Math.abs(dx) < base * .35) dx += (dx < 0 ? -1 : 1) * base * s;
     if (!ganas && Math.abs(dy) < base * .35) dy += (dy < 0 ? -1 : 1) * base * s;
     const maxX = Math.max(0, innerWidth - ancho), maxY = Math.max(0, innerHeight - altoBarra - alto);
-    x += dx * s;
-    y += dy * s;
+    const perilla = DM.velocidad / TOPES.velocidad, ritmo = perilla < 0 ? 1 + perilla : 8 ** perilla;
+    x += dx * s * ritmo;
+    y += dy * s * ritmo;
     let toco = false;
     if (x <= 0 || x >= maxX) { dx = x <= 0 ? Math.abs(dx) : -Math.abs(dx); x = Math.max(0, Math.min(maxX, x)); toco = true; }
     if (y <= 0 || y >= maxY) { dy = y <= 0 ? Math.abs(dy) : -Math.abs(dy); y = Math.max(0, Math.min(maxY, y)); toco = true; }
