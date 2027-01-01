@@ -107,7 +107,7 @@ function imagenDeMuestra(k) {
     x.fillStyle = colores[((i * j) ^ (i * k >> 2) ^ (j + k)) % 11 % 5];
     x.fillRect(i * 8, j * 8, 8, 8);
   }
-  return l.toDataURL();
+  return enMemoria(new Blob([Uint8Array.from(atob(l.toDataURL().split(',')[1]), c => c.charCodeAt(0))], { type: 'image/png' }));
 }
 
 // Si la persona ya entró. En la muestra se recuerda solo en este navegador.

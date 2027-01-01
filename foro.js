@@ -201,6 +201,32 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
       crear('span', { className: 'dibujo' }, dentro), crear('span', { textContent: p.nombre }));
   }
 
+  // Baja el archivo original, tal como se subió. En la vista previa de Claude las descargas pasan por su propio permiso.
+  let permiso = null;
+  window.claude?.use?.('downloads').then(d => { permiso = d; }, () => {});
+  async function bajar(p, b) {
+    const datos = ENMEMORIA.get(p.url), ext = p.tipo === 'audio' ? '.wav' : '.png';
+    const filename = (p.original || p.nombre + ext).replace(/[\\/:*?"<>|]/g, '-');
+    if (!permiso) {
+      const a = crear('a', { href: p.url, download: filename, hidden: true });
+      document.body.append(a);
+      a.click();
+      return a.remove();
+    }
+    try { await permiso.save({ filename, data: datos || await (await fetch(p.url)).blob() }); }
+    catch (mal) {
+      if (mal.code === 'declined') return;
+      const antes = b.textContent;
+      if (antes !== 'Descargar') return;
+      b.textContent = mal.code === 'rejected_extension' ? 'En la web sí' : 'No se pudo';
+      setTimeout(() => { b.textContent = antes; }, 3000);
+    }
+  }
+  const seBaja = p => p && p.tipo !== 'link';   // un link no es un archivo: se abre
+  const botonBajar = p => {
+    const b = crear('button', { className: 'borrar', textContent: 'Descargar', title: `Descargar ${p.nombre}`, onclick: () => bajar(p, b) });
+    return b;
+  };
   const botonGuardar = p => crear('button', { className: 'borrar guardar', textContent: guarda.guardado('posteo', p.id) ? 'Guardado' : 'Guardar', onclick: () => guarda.guardarPosteo(p) });
   function tarjeta(p) {
     const u = usuario(p.de);
@@ -210,6 +236,7 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
       sacar(p.url);
       avisar();
     } }));
+    if (seBaja(p)) pie.append(botonBajar(p));
     pie.append(botonGuardar(p));
     const c = crear('article', { className: 'posteo' }, pie, ...(p.titulo ? [crear('h3', { textContent: p.titulo })] : []), ver[p.tipo](p));
     if (p.texto) c.append(parrafo(p.texto));
@@ -249,6 +276,7 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
       const tocar = grandote('Tocar', PLAY, alternar);
       const siguiente = grandote('Siguiente', 'M7 0h2v9H7zM1 0h1v1h1v1h1v1h1v1h1v1H5v1H4v1H3v1H2v1H1z', () => poner(puesto + 1));
       const pistas = crear('div', { className: 'pistas campo' }), cuantas = crear('span'), guardar = boton('Guardar como playlist', () => guarda.guardarLista(cola));
+      const descargar = boton('Descargar', () => bajar(suena(), descargar));
       let lienzo = null, pintada = null, antes = '';
       pintarReproductor = () => {
         const p = suena(), autor = p && usuario(p.de);
@@ -270,6 +298,7 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
         tocar.lastChild.textContent = quieto ? 'Tocar' : 'Pausa';
         tocar.querySelector('path').setAttribute('d', quieto ? PLAY : PAUSA);
         tocar.disabled = !p || !!p.falla;
+        descargar.disabled = !p?.id;
         anterior.disabled = puesto < 1;
         siguiente.disabled = puesto >= cola.length - 1;
         // La lista se rehace solo si cambió, para no perder dónde está quien la recorre.
@@ -286,7 +315,7 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
         pistas.querySelector('.sonando')?.scrollIntoView({ block: 'nearest' });
       };
       c.classList.add('gris', 'foro', 'oir-foro');
-      c.replaceChildren(crear('div', { className: 'pantalla' }, titulo, de, dibujo, crear('div', { className: 'tiempos' }, lleva, dura), aviso),
+      c.replaceChildren(crear('div', { className: 'pantalla' }, titulo, de, dibujo, crear('div', { className: 'tiempos' }, lleva, descargar, dura), aviso),
         crear('div', { className: 'mandos-oir' }, anterior, tocar, siguiente), crear('div', { className: 'linea-foro' }, cuantas, guardar), pistas);
       pintarReproductor();
       return () => { pintarReproductor = () => {}; callar(); };
@@ -371,7 +400,7 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
         if (publicar.disabled) return;
         // Sin título, en las listas se lo nombra por su archivo o su página.
         const titulo = nombre.value.trim(), propio = elegido.tipo === 'link' ? elegido.nombre.replace(/^www\./, '') : elegido.nombre.replace(/\.[a-z0-9]{3,4}$/i, '');
-        POSTEOS.push({ ...elegido, id: 'p' + Date.now(), de: actual, fecha: Date.now(), titulo, nombre: titulo || propio.slice(0, 60), categoria: categoria.value, texto: texto.value.trim() });
+        POSTEOS.push({ ...elegido, original: elegido.nombre, id: 'p' + Date.now(), de: actual, fecha: Date.now(), titulo, nombre: titulo || propio.slice(0, 60), categoria: categoria.value, texto: texto.value.trim() });
         elegido = null;         // la dirección del archivo ahora es del posteo
         link.value = texto.value = nombre.value = '';
         contarLetras(); mostrar(); avisar();
@@ -573,7 +602,8 @@ function foro({ salir, crear, boton, signo, parrafo, contar, abrir, cerrar, repi
 
     imagen(o, c) {
       c.classList.add('negro', 'grande-foro');
-      c.replaceChildren(crear('img', { src: o.url, alt: o.nombre }));
+      const p = POSTEOS.find(p => p.url === o.url), b = boton('Descargar', () => bajar(p, b));
+      c.replaceChildren(crear('img', { src: o.url, alt: o.nombre }), crear('div', { className: 'pie-imagen' }, b));
     }
   };
 
