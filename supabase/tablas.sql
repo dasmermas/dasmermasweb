@@ -1,4 +1,4 @@
--- Das Mermas, Comunidad: tablas y permisos (borrador, sin instalar todavía).
+-- Das Mermas, Comunidad: tablas y permisos (instalado el 1/1/2027; los cambios van como migraciones aparte).
 -- Pensado para Supabase: auth.users guarda el mail y la contraseña, y auth.uid() dice quién pregunta.
 -- Un mail = una cuenta. Una cuenta puede tener hasta 5 alias. Nadie ve de quién es un alias,
 -- salvo que la persona haya marcado «vinculado» en ese alias y en otro de los suyos.
